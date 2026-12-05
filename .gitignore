@@ -1,0 +1,24 @@
+# Local environment, credentials and workspace metadata
+.env
+.env.*
+.aws/
+.codex/
+.agents/
+.vscode/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Exported workspaces, result files and local test/browser artifacts
+rescuesim-workspace-*.json
+RS-*-results.csv
+RS-*-results.json
+test-output/
+test-results/
+playwright-report/
+browser-profile/
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db

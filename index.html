@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="학술용 가상 재난 구조 시뮬레이터 RescueSim의 지도 분석 및 독립 주행 시험"
+    />
+    <title>RescueSim | 가상 구조 시뮬레이터</title>
+    <link
+      id="leaflet-stylesheet"
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="startup-error" hidden>
+      <h1>RescueSim을 시작할 수 없습니다</h1>
+      <p role="alert">지도 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요. 이 화면에서는 기존 저장 데이터를 변경하지 않습니다.</p>
+    </main>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="RescueSim 홈">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span class="brand-copy">
+            <strong>RescueSim</strong>
+            <span>VIRTUAL RESPONSE SIMULATOR</span>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="environment-tag"><span></span> 학술용 시뮬레이션</span>
+          <span class="phase-label">PHASE 8.4 <b>공개 배포 전 점검</b></span>
+        </div>
+      </header>
+
+      <nav class="view-tabs" aria-label="주요 화면">
+        <button class="view-tab is-active" type="button" data-view="input" aria-current="page">
+          Input <small>입력 설정</small>
+        </button>
+        <button class="view-tab" type="button" data-view="robot-settings" aria-current="false">
+          Robot Settings <small>로봇 설정·주행 시험</small>
+        </button>
+        <button class="view-tab" type="button" data-view="simulation" aria-current="false">
+          Simulation <small>시뮬레이션</small>
+        </button>
+        <button class="view-tab" type="button" data-view="results" aria-current="false">
+          Results <small>결과 분석</small>
+        </button>
+      </nav>
+
+      <section id="input-view" class="app-view input-view" aria-label="Input 입력 설정">
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">INPUT CONFIGURATION</p>
+            <h1>입력 설정</h1>
+          </div>
+          <p>분석 지역, Situation, Station 및 가상 실험 변수를 입력합니다. <strong>실제 개인정보 및 환자정보를 입력하지 마십시오.</strong></p>
+        </div>
+
+      <section class="summary-bar casualty-summary-bar" aria-label="5분류 전체 가상 부상자 통계">
+        <div class="summary-heading">
+          <p class="eyebrow">LIVE SITUATION SUMMARY</p>
+          <strong>전체 부상자</strong>
+        </div>
+        <div class="summary-metric summary-total">
+          <span>전체</span>
+          <strong id="total-casualties">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric summary-red">
+          <span><i></i> Red</span>
+          <strong id="total-red">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric summary-yellow">
+          <span><i></i> Yellow</span>
+          <strong id="total-yellow">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric summary-green">
+          <span><i></i> Green</span>
+          <strong id="total-green">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric summary-black">
+          <span><i></i> Black</span>
+          <strong id="total-black">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric summary-white">
+          <span><i></i> White</span>
+          <strong id="total-white">0</strong>
+          <small>명</small>
+        </div>
+      </section>
+
+      <section class="summary-bar casualty-verification-bar" aria-label="상태 확인 및 전체 밀집도">
+        <div class="summary-heading">
+          <p class="eyebrow">CLASSIFICATION COVERAGE</p>
+          <strong>상태 확인 통계</strong>
+        </div>
+        <div class="summary-metric">
+          <span>상태 확인 인원</span>
+          <strong id="total-confirmed">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric">
+          <span>상태 미확인 인원</span>
+          <strong id="total-unknown">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric">
+          <span>상태 확인율</span>
+          <strong id="confirmed-rate">계산 불가</strong>
+          <small>가상 분류</small>
+        </div>
+        <div class="summary-metric">
+          <span>상태 미확인율</span>
+          <strong id="unknown-rate">계산 불가</strong>
+          <small>가상 분류</small>
+        </div>
+        <div class="summary-metric">
+          <span>전체 밀집도</span>
+          <strong id="total-density">계산 불가</strong>
+          <small>명/1,000m²</small>
+        </div>
+      </section>
+
+      <section class="summary-bar fleet-summary-bar" aria-label="Station 및 로봇 통계">
+        <div class="summary-heading">
+          <p class="eyebrow">VIRTUAL FLEET SUMMARY</p>
+          <strong>Station 및 로봇</strong>
+        </div>
+        <div class="summary-metric summary-fleet-total">
+          <span>Station</span>
+          <strong id="total-stations">0</strong>
+          <small>곳</small>
+        </div>
+        <div class="summary-metric summary-type-a">
+          <span>Type A</span>
+          <strong id="total-type-a">0</strong>
+          <small>대</small>
+        </div>
+        <div class="summary-metric summary-type-b">
+          <span>Type B</span>
+          <strong id="total-type-b">0</strong>
+          <small>대</small>
+        </div>
+        <div class="summary-metric summary-type-c">
+          <span>Type C</span>
+          <strong id="total-type-c">0</strong>
+          <small>대</small>
+        </div>
+        <div class="summary-metric summary-robot-total">
+          <span>전체 로봇</span>
+          <strong id="total-robots">0</strong>
+          <small>대</small>
+        </div>
+        <div class="summary-metric summary-capacity-total">
+          <span>최대 수용</span>
+          <strong id="total-capacity">0</strong>
+          <small>명</small>
+        </div>
+      </section>
+
+      <section class="summary-bar resource-summary-bar" aria-label="전체 자원 분석">
+        <div class="summary-heading">
+          <p class="eyebrow">VIRTUAL RESOURCE COVERAGE</p>
+          <strong>전체 자원 분석</strong>
+        </div>
+        <div class="summary-metric">
+          <span>Situation</span>
+          <strong id="total-situations">0</strong>
+          <small>곳</small>
+        </div>
+        <div class="summary-metric">
+          <span>1회 최대 수용</span>
+          <strong id="capacity-total">0</strong>
+          <small>명</small>
+        </div>
+        <div class="summary-metric">
+          <span>수용 능력 비율</span>
+          <strong id="capacity-ratio">0.0%</strong>
+          <small>가상</small>
+        </div>
+        <div class="summary-metric">
+          <span>수용 부족</span>
+          <strong id="capacity-deficit">0</strong>
+          <small>명</small>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <aside class="control-panel" aria-label="지도 및 Situation 설정">
+          <div class="panel-heading">
+            <p class="eyebrow">MAP &amp; SITUATION CONFIGURATION</p>
+            <h1>분석 설정</h1>
+            <p class="panel-description">
+              분석 범위, Situation, 가상 Station을 설정하세요.
+            </p>
+          </div>
+
+          <nav class="input-steps" aria-label="실험 입력 순서">
+            <ol>
+              <li><a href="#coordinate-heading"><b>분석 영역</b><span id="input-step-area">미적용</span></a></li>
+              <li><a href="#situation-heading"><b>Situation</b><span id="input-step-situation">선택 사항</span></a></li>
+              <li><a href="#station-heading"><b>Station</b><span id="input-step-station">미설정</span></a></li>
+              <li><a href="#motion-spec-heading" data-open-robot-settings><b>로봇 설정</b><span id="input-step-robots">미설정</span></a></li>
+            </ol>
+          </nav>
+          <details class="input-disclosure" open>
+            <summary>분석 지역 및 반경 200m 범위</summary>
+          <section class="control-section" aria-labelledby="coordinate-heading">
+            <div class="section-title">
+              <span class="step-number">01</span>
+              <h2 id="coordinate-heading">중심 좌표</h2>
+            </div>
+            <div class="coordinate-fields">
+              <label>
+                <span>위도 <small>LATITUDE</small></span>
+                <input
+                  id="latitude"
+                  name="latitude"
+                  type="number"
+                  min="-90"
+                  max="90"
+                  step="any"
+                  value="36.5"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+              </label>
+              <label>
+                <span>경도 <small>LONGITUDE</small></span>
+                <input
+                  id="longitude"
+                  name="longitude"
+                  type="number"
+                  min="-180"
+                  max="180"
+                  step="any"
+                  value="127.8"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+            <p class="field-hint">대한민국 위치 범위: 위도 33–39°, 경도 124–132°</p>
+            <button id="apply-area" class="button button-primary" type="button">
+              <span aria-hidden="true">◎</span> 분석 영역 적용
+            </button>
+            <p id="status-message" class="status-message" role="status" aria-live="polite">
+              기본 200m 원은 미리보기입니다. 분석 영역 적용 후 Situation을 설정하세요.
+            </p>
+          </section>
+
+          <section class="control-section area-summary" aria-labelledby="area-heading">
+            <div class="section-title">
+              <span class="step-number">02</span>
+              <h2 id="area-heading">분석 범위</h2>
+            </div>
+            <div class="radius-card">
+              <span class="radius-icon" aria-hidden="true">⌖</span>
+              <div>
+                <span class="metric-label">중심 좌표 기준 반경</span>
+                <strong>200 <small>m</small></strong>
+              </div>
+              <span class="fixed-badge">고정</span>
+            </div>
+            <p class="section-note">
+              Situation 구역과 Station이 분석 범위 안에 있어야 합니다.
+            </p>
+          </section>
+          </details>
+
+          <details class="input-disclosure" open>
+            <summary>Situation 및 가상 부상자</summary>
+          <section class="situation-section" aria-labelledby="situation-heading">
+            <div class="situation-section-heading">
+              <div class="section-title">
+                <span class="step-number">03</span>
+                <h2 id="situation-heading">부상자 밀집 구역</h2>
+              </div>
+              <button id="add-situation" class="button button-add" type="button">
+                <span aria-hidden="true">＋</span> Situation 추가
+              </button>
+            </div>
+            <div id="situation-list" class="situation-list" aria-live="polite"></div>
+            <p class="section-note situation-disclaimer">
+              Red 긴급·Yellow 응급·Green 비응급·Black 가상 사망 확정·White 상태 미확인입니다. White는 존재는 확인됐지만 상태를 모르는 RescueSim 확장 분류이며, 표준 START 분류가 아닙니다. 자동 의학 분류나 실제 사망 판단은 하지 않습니다.
+            </p>
+          </section>
+          </details>
+
+          <details class="input-disclosure" open>
+            <summary>Station 및 로봇 대수</summary>
+          <section class="station-section" aria-labelledby="station-heading">
+            <div class="station-section-heading">
+              <div class="section-title">
+                <span class="step-number">04</span>
+                <h2 id="station-heading">로봇 보관소 (Station)</h2>
+              </div>
+              <button id="add-station" class="button button-add button-add-station" type="button">
+                <span aria-hidden="true">＋</span> Station 추가
+              </button>
+            </div>
+            <div id="station-list" class="station-list" aria-live="polite"></div>
+            <p class="section-note station-disclaimer">
+              Station별 이름과 로봇 대수를 각각 설정합니다. Type A/B/C는 0대도 지정할 수 있으며, 모든 값은 연구용 가상 데이터입니다.
+            </p>
+          </section>
+          </details>
+
+          <details class="input-disclosure">
+            <summary>가상 생존확률</summary>
+          <section class="control-section probability-section" aria-labelledby="probability-heading">
+            <div class="section-title">
+              <span class="step-number">05</span>
+              <h2 id="probability-heading">가상 생존확률 설정</h2>
+            </div>
+            <p class="section-note probability-note">
+              분류와 확률은 별개의 가상 변수입니다. White는 RescueSim 자체 확장 분류이며 표준 START 분류와 다릅니다. White 기본 50%는 정보 부족을 표현하는 임의값이고, Black 0%는 가상 고정값입니다. 실제 의학 자료·사망 판단·생존 예측에 사용하지 않습니다.
+            </p>
+            <form id="survival-probability-form" class="probability-form" novalidate>
+              <label class="probability-red">
+                <span><i></i> Red 그룹 확률</span>
+                <div><input id="probability-red" name="red" type="number" min="0" max="100" step="0.1" value="50" inputmode="decimal" /><small>%</small></div>
+              </label>
+              <label class="probability-yellow">
+                <span><i></i> Yellow 그룹 확률</span>
+                <div><input id="probability-yellow" name="yellow" type="number" min="0" max="100" step="0.1" value="80" inputmode="decimal" /><small>%</small></div>
+              </label>
+              <label class="probability-green">
+                <span><i></i> Green 그룹 확률</span>
+                <div><input id="probability-green" name="green" type="number" min="0" max="100" step="0.1" value="95" inputmode="decimal" /><small>%</small></div>
+              </label>
+              <label class="probability-white">
+                <span><i></i> White 미확인 확률</span>
+                <div><input id="probability-white" name="white" type="number" min="0" max="100" step="0.1" value="50" inputmode="decimal" /><small>%</small></div>
+              </label>
+            </form>
+            <div class="probability-locked probability-black">
+              <span><i></i> Black 가상 분류값</span>
+              <strong>0% · 고정</strong>
+            </div>
+            <p id="probability-status" class="status-message" role="status" aria-live="polite">
+              입력된 백분율은 내부 계산에서 0~1 값으로 변환됩니다.
+            </p>
+          </section>
+          </details>
+
+          <section class="fleet-launch-section" aria-labelledby="fleet-launch-heading">
+            <div class="section-title">
+              <span class="step-number">06</span>
+              <h2 id="fleet-launch-heading">복수 로봇 통합 실험</h2>
+            </div>
+            <p class="section-note">
+              Station에 설정한 로봇이 유형별 제원으로 독립 가상 시험을 동시에 실행합니다.
+            </p>
+            <button id="simulation-launch-fleet" class="button button-primary" type="button" aria-describedby="fleet-launch-status">
+              입력 확인 및 전체 실험 시작
+            </button>
+            <p id="fleet-launch-status" class="status-message" role="status" aria-live="polite">
+              분석 영역을 적용하고 Station 및 로봇을 추가한 뒤 시작하세요.
+            </p>
+          </section>
+
+          <section class="scenario-file-section" aria-labelledby="scenario-file-heading">
+            <div class="section-title">
+              <span class="step-number">07</span>
+              <h2 id="scenario-file-heading">시나리오 파일 및 데이터 관리</h2>
+            </div>
+            <div class="scenario-file-actions">
+              <button id="scenario-save" class="button button-secondary" type="button">JSON 백업</button>
+              <button id="scenario-load" class="button button-secondary" type="button">JSON 복원</button>
+              <button id="scenario-load-demo" class="button button-secondary scenario-demo-button" type="button">발표용 예제 불러오기</button>
+              <input id="scenario-file" type="file" accept=".json,application/json" hidden />
+            </div>
+            <p id="scenario-delete-note" class="section-note">삭제 전에 필요한 입력과 이력을 JSON으로 백업하세요.</p>
+            <button id="scenario-delete-local" class="button button-secondary scenario-delete-local" type="button" aria-describedby="scenario-delete-note">RescueSim 로컬 데이터 전체 삭제</button>
+            <p id="scenario-file-status" class="status-message" role="status" aria-live="polite">
+              현재 입력값, 가상 객체 ID·좌표, 제원과 실험 이력을 JSON으로 저장하거나 불러올 수 있습니다.
+            </p>
+            <p class="section-note">불러오기는 현재 입력 설정을 교체합니다. 이전에 저장된 실험 결과는 별도 스냅샷으로 유지됩니다.</p>
+          </section>
+
+          <div class="panel-spacer"></div>
+          <button id="reset-analysis" class="button button-secondary reset-analysis-button" type="button">
+            <span aria-hidden="true">↺</span> 실험 데이터 초기화
+          </button>
+          <button id="reset-map" class="button button-secondary" type="button">
+            <span aria-hidden="true">↺</span> 지도 초기화
+          </button>
+          <div class="scope-notice">
+            <span aria-hidden="true">ⓘ</span>
+            <p>본 화면은 연구·교육용 가상 시뮬레이션이며 실제 구조 활동을 지휘하지 않습니다.</p>
+          </div>
+        </aside>
+
+        <section class="map-panel" aria-label="대한민국 지도">
+          <div class="map-toolbar">
+            <div class="map-title">
+              <span class="map-live-dot" aria-hidden="true"></span>
+              <div>
+                <strong>대한민국</strong>
+                <span>OPENSTREETMAP · INTERACTIVE VIEW</span>
+              </div>
+            </div>
+            <div class="map-coordinate-readout" aria-live="polite">
+              <span>선택 좌표</span>
+              <strong id="coordinate-readout">36.5000°N, 127.8000°E</strong>
+            </div>
+          </div>
+          <p id="map-tile-status" class="status-message" data-state="error" role="status" hidden>
+            배경 지도 타일을 불러오지 못했습니다. 좌표 입력과 가상 실험은 계속 사용할 수 있습니다.
+          </p>
+          <div id="map" role="region" aria-label="확대 및 이동 가능한 대한민국 지도"></div>
+          <div id="map-hint" class="map-hint">
+            <span aria-hidden="true">↖</span> 지도를 클릭해 분석 중심 좌표를 선택하세요
+          </div>
+          <div class="map-legend" aria-label="지도 범례">
+            <strong>범례</strong>
+            <span><i class="legend-station"></i> Station · 가상 로봇 보관소</span>
+            <span><i class="legend-situation"></i> Situation (반경 30m)</span>
+            <label><input type="checkbox" data-casualty-filter="red" checked /><i class="legend-casualty legend-red"></i> Red</label>
+            <label><input type="checkbox" data-casualty-filter="yellow" checked /><i class="legend-casualty legend-yellow"></i> Yellow</label>
+            <label><input type="checkbox" data-casualty-filter="green" checked /><i class="legend-casualty legend-green"></i> Green</label>
+            <label><input type="checkbox" data-casualty-filter="black" checked /><i class="legend-casualty legend-black"></i> Black</label>
+            <label><input type="checkbox" data-casualty-filter="white" checked /><i class="legend-casualty legend-white"></i> White · Unknown</label>
+            <span><i class="legend-robot legend-robot-a"></i> Type A</span>
+            <span><i class="legend-robot legend-robot-b"></i> Type B</span>
+            <span><i class="legend-robot legend-robot-c"></i> Type C</span>
+          </div>
+        </section>
+      </main>
+      </section>
+
+      <section id="simulation-view" class="app-view simulation-view" aria-label="Simulation 시뮬레이션" hidden>
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">VIRTUAL SIMULATION WORKSPACE</p>
+            <h1>시뮬레이션</h1>
+          </div>
+          <p>Input에서 전체 로봇 통합 실험을 시작하거나, 아래에서 기존 단일 로봇 시험을 개별 실행할 수 있습니다. 모든 경로는 가상 시험 경로입니다.</p>
+        </div>
+        <div class="simulation-summary" aria-label="실시간 가상 실험 통계" aria-live="polite">
+          <div><span>가상 실험 경과</span><strong id="simulation-elapsed">0.00 s</strong><small id="simulation-real-elapsed">실제 0.00 s</small></div>
+          <div><span>전체 로봇</span><strong id="simulation-total-robots">0</strong><small>대</small></div>
+          <div><span>실험 참여</span><strong id="simulation-participating-robots">0</strong><small>대</small></div>
+          <div class="simulation-count-idle"><span>대기</span><strong id="simulation-idle-robots">0</strong><small>대</small></div>
+          <div class="simulation-count-active"><span>이동·회전 중</span><strong id="simulation-active-robots">0</strong><small>대</small></div>
+          <div class="simulation-count-completed"><span>실험 종료</span><strong id="simulation-completed-robots">0</strong><small id="simulation-completion-rate">대 · 완료율 —</small></div>
+          <div class="simulation-progress-card">
+            <span>가상시간 진행률</span>
+            <strong id="simulation-progress-text">0%</strong>
+            <progress id="simulation-progress" value="0" max="100">0%</progress>
+          </div>
+        </div>
+        <div class="simulation-layout">
+          <div class="simulation-map-stage">
+            <div id="simulation-map-mount"></div>
+            <section class="simulation-visual-panel" aria-labelledby="simulation-visual-heading">
+              <div class="simulation-visual-heading">
+                <div>
+                  <p class="eyebrow">INDEPENDENT KINEMATICS VIEW</p>
+                  <h2 id="simulation-visual-heading">독립 가상 주행 화면</h2>
+                </div>
+                <strong id="simulation-selected-robot">로봇 미선택</strong>
+              </div>
+              <div id="simulation-fleet-controls" class="simulation-fleet-controls" hidden>
+                <fieldset class="simulation-fleet-type-filters">
+                  <legend>Fleet 유형 필터</legend>
+                  <label><input type="checkbox" data-fleet-type-filter="A" checked /><i class="legend-robot legend-robot-a" aria-hidden="true"></i> Type A</label>
+                  <label><input type="checkbox" data-fleet-type-filter="B" checked /><i class="legend-robot legend-robot-b" aria-hidden="true"></i> Type B</label>
+                  <label><input type="checkbox" data-fleet-type-filter="C" checked /><i class="legend-robot legend-robot-c" aria-hidden="true"></i> Type C</label>
+                </fieldset>
+                <label class="simulation-fleet-id-toggle"><input id="simulation-fleet-show-ids" type="checkbox" checked /> ID 표시</label>
+                <div class="simulation-fleet-page-controls">
+                  <button id="simulation-fleet-previous-page" class="button button-secondary" type="button" aria-label="Fleet 이전 페이지" disabled>이전</button>
+                  <span id="simulation-fleet-page-status" role="status" aria-live="polite"></span>
+                  <button id="simulation-fleet-next-page" class="button button-secondary" type="button" aria-label="Fleet 다음 페이지" disabled>다음</button>
+                </div>
+              </div>
+              <div class="simulation-canvas-wrap">
+                <canvas id="simulation-canvas" role="img" aria-label="단일 또는 복수 가상 로봇의 동시 주행 경로와 상태 애니메이션"></canvas>
+              </div>
+              <p class="simulation-visual-note">
+                지도는 로봇의 기준 좌표와 저장된 시작·종료 위치를 표시합니다. Canvas 레인은 로봇별 독립 가상 시험의 진행도를 표시합니다.
+              </p>
+              <button id="simulation-show-result-table" class="button button-secondary simulation-table-link" type="button">저장된 로봇별 결과 표 보기</button>
+            </section>
+          </div>
+          <aside class="simulation-control-card" aria-label="시나리오 재생 제어">
+            <p class="eyebrow">SCENARIO PLAYBACK</p>
+            <h2>단일 로봇 시험 설정</h2>
+            <form id="simulation-form" novalidate>
+              <label>실험할 로봇
+                <select id="simulation-robot" name="robotId" required>
+                  <option value="">등록된 로봇 없음</option>
+                </select>
+              </label>
+              <fieldset class="simulation-position-fields">
+                <legend>시작 위치 (기본: 선택 로봇의 현재 좌표)</legend>
+                <div class="simulation-coordinate-grid">
+                  <label>위도<input id="simulation-start-latitude" name="startLatitude" type="number" min="33" max="39" step="any" required /></label>
+                  <label>경도<input id="simulation-start-longitude" name="startLongitude" type="number" min="124" max="132" step="any" required /></label>
+                </div>
+                <button id="simulation-pick-start" class="button button-pick" type="button">지도에서 시작 위치 선택</button>
+              </fieldset>
+              <fieldset class="simulation-position-fields">
+                <legend>실험 종료 위치</legend>
+                <div class="simulation-coordinate-grid">
+                  <label>위도<input id="simulation-end-latitude" name="endLatitude" type="number" min="33" max="39" step="any" required /></label>
+                  <label>경도<input id="simulation-end-longitude" name="endLongitude" type="number" min="124" max="132" step="any" required /></label>
+                </div>
+                <button id="simulation-pick-end" class="button button-pick" type="button">지도에서 종료 위치 선택</button>
+              </fieldset>
+              <label>가상 운동학 시험
+                <select id="simulation-scenario" name="scenario">
+                  <option value="straight">직선 주행</option>
+                  <option value="curve">곡선 주행</option>
+                  <option value="turn90">90도 방향 전환</option>
+                  <option value="uturn">180도 U턴</option>
+                  <option value="inPlace">제자리 회전</option>
+                </select>
+              </label>
+              <div class="simulation-kinematics-fields">
+                <label>회전 각도 (deg)
+                  <input id="simulation-angle" name="turnAngleDegrees" type="number" min="0.01" max="720" step="any" value="90" />
+                </label>
+                <label>회전반경 (m)
+                  <input id="simulation-radius" name="turnRadiusMeters" type="number" min="0.01" max="10000" step="any" value="2" />
+                </label>
+              </div>
+              <p id="simulation-distance-readout" class="simulation-distance-readout">주행거리와 예상시간은 설정 후 계산됩니다.</p>
+            </form>
+            <div class="simulation-playback-settings">
+              <label for="simulation-playback-speed">재생 속도</label>
+              <select id="simulation-playback-speed" name="playbackSpeed">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="5">5×</option>
+                <option value="10">10×</option>
+              </select>
+            </div>
+            <div class="simulation-playback-actions">
+              <button id="simulation-start" class="button button-primary" type="button">선택 로봇 시험 시작</button>
+              <button id="simulation-pause" class="button button-secondary" type="button" disabled>일시정지</button>
+              <button id="simulation-resume" class="button button-secondary" type="button" disabled>재개</button>
+              <button id="simulation-end" class="button button-secondary" type="button" disabled>종료</button>
+              <button id="simulation-reset" class="button button-secondary" type="button">초기화</button>
+            </div>
+            <p id="simulation-status" class="status-message" role="status" aria-live="polite">
+              로봇과 위치를 설정하고 가상 실험을 시작하세요.
+            </p>
+            <p class="simulation-scope-note">
+              이 설정은 기존의 단일 로봇 독립 주행시험입니다. 복수 로봇 일괄 시험은 Input 탭의 시작 버튼을 사용합니다.
+              실제 도로 경로·자동 배정·환자 배정은 수행하지 않습니다.
+            </p>
+            <section class="simulation-robot-state-panel" aria-labelledby="simulation-robot-state-heading">
+              <h3 id="simulation-robot-state-heading">로봇 상태</h3>
+              <ul id="simulation-robot-status-list" class="simulation-robot-status-list">
+                <li>입력 탭에서 Station과 로봇을 추가하세요.</li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="results-view" class="app-view results-view" aria-label="Results 결과 분석" hidden>
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">VIRTUAL EXPERIMENT RESULTS</p>
+            <h1>결과 분석</h1>
+          </div>
+          <p>실행을 완료하거나 종료한 가상 실험 결과와 현재 입력 통계를 구분해 표시합니다. 가상 수용 능력은 실제 구조 완료 인원이 아닙니다.</p>
+        </div>
+        <div id="results-kpi-mount" class="results-kpi-grid" aria-label="핵심 가상 통계"></div>
+        <section class="experiment-kpi-section" aria-labelledby="experiment-kpi-heading">
+          <div class="results-section-heading">
+            <div>
+              <p class="eyebrow">SAVED EXPERIMENT SNAPSHOT</p>
+              <h2 id="experiment-kpi-heading">최근 가상 실험 핵심 결과</h2>
+            </div>
+            <div class="result-download-actions">
+              <button id="download-results-csv" class="button button-secondary" type="button" disabled>CSV 다운로드</button>
+              <button id="download-results-json" class="button button-secondary" type="button" disabled>JSON 다운로드</button>
+            </div>
+          </div>
+          <p id="experiment-kpi-empty" class="simulation-result-empty">실험을 실행하지 않아 저장된 결과가 없습니다.</p>
+          <div id="experiment-kpi-grid" class="experiment-kpi-grid" hidden>
+            <article><span>전체 가상 부상자</span><strong id="phase7-casualty-total">—</strong><small>5분류 합계 · 실험 시작 스냅샷</small></article>
+            <article><span>Black 제외 인원</span><strong id="phase7-nonblack-count">—</strong><small>사망 확정 제외한 가상 분류 인원</small></article>
+            <article><span>상태 미확인</span><strong id="phase7-unknown-count">—</strong><small>White · Unknown</small></article>
+            <article><span>실험 시점 보유 로봇</span><strong id="phase7-robot-total">—</strong><small>Station 전체</small></article>
+            <article><span>실험 참여 로봇</span><strong id="result-robot-count">—</strong><small id="result-trial-type">—</small></article>
+            <article><span>완료 로봇</span><strong id="phase7-robot-completed">—</strong><small id="result-completed-robots">완료율 —</small></article>
+            <article><span>가상 1회 최대 수용 능력</span><strong id="phase7-capacity">—</strong><small id="result-capacity-ratio">부상자 대비 —</small></article>
+            <article><span>가상 수용 능력 부족</span><strong id="phase7-capacity-deficit">—</strong><small>1회 수용 기준</small></article>
+            <article><span>가상 실험 소요시간</span><strong id="phase7-duration">—</strong><small id="result-real-duration">실제 실행 시간 —</small></article>
+            <article class="result-type-averages">
+              <span>유형별 평균 가상 시험시간</span>
+              <dl id="result-type-average">
+                <div><dt>Type A</dt><dd id="result-average-a">—</dd></div>
+                <div><dt>Type B</dt><dd id="result-average-b">—</dd></div>
+                <div><dt>Type C</dt><dd id="result-average-c">—</dd></div>
+              </dl>
+              <small>도착한 로봇의 기록 기준</small>
+            </article>
+          </div>
+          <p id="experiment-snapshot-note" class="map-result-note" hidden></p>
+        </section>
+        <section class="simulation-results-panel" aria-labelledby="simulation-results-heading">
+          <div class="results-section-heading">
+            <div>
+              <p class="eyebrow">SAVED VIRTUAL EXPERIMENT</p>
+              <h2 id="simulation-results-heading">최근 통합 실험 결과</h2>
+            </div>
+          </div>
+          <p id="simulation-result-empty" class="simulation-result-empty">
+            시뮬레이션을 실행하지 않아 저장된 결과가 없습니다.
+          </p>
+          <div id="simulation-result-content" class="simulation-result-content" hidden>
+            <p id="result-trial-summary" class="simulation-result-meta"></p>
+            <p id="result-classification-counts" class="simulation-result-meta"></p>
+            <p id="result-classification-rates" class="simulation-result-meta"></p>
+            <p id="simulation-result-meta" class="simulation-result-meta"></p>
+            <p id="simulation-result-position-note" class="simulation-result-position-note">
+              위치는 사용자가 지정한 가상 좌표입니다. 도로 연결성이나 실제 주행 가능성을 검증하지 않습니다.
+            </p>
+          </div>
+          <div id="simulation-result-history" class="simulation-result-history" aria-live="polite"></div>
+        </section>
+        <article class="result-motion-kpi" aria-label="최근 독립 주행 시험시간">
+          <div><span class="eyebrow">LAST COMPLETED MOTION TEST</span><h2>독립 주행 시험시간</h2></div>
+          <strong id="results-motion-time">결과 없음</strong>
+          <p id="results-motion-label">완료된 시험 기록이 없습니다.</p>
+        </article>
+        <section class="results-map-section" aria-labelledby="results-map-heading">
+          <div class="results-section-heading">
+            <div>
+              <p class="eyebrow">VIRTUAL MAP OVERVIEW</p>
+              <h2 id="results-map-heading">결과 지도</h2>
+            </div>
+            <p>최근 실험의 시작·종료 좌표를 켜서 비교하세요.</p>
+          </div>
+          <div class="map-layer-controls" aria-label="지도 레이어 표시 설정">
+            <label><input type="checkbox" data-map-layer="analysis" checked /> 200m 분석 영역</label>
+            <label><input type="checkbox" data-map-layer="situations" checked /> Situation</label>
+            <label><input type="checkbox" data-map-layer="stations" checked /> Station</label>
+            <label><input type="checkbox" data-casualty-filter="red" checked /> <i class="legend-casualty legend-red"></i> Red</label>
+            <label><input type="checkbox" data-casualty-filter="yellow" checked /> <i class="legend-casualty legend-yellow"></i> Yellow</label>
+            <label><input type="checkbox" data-casualty-filter="green" checked /> <i class="legend-casualty legend-green"></i> Green</label>
+            <label><input type="checkbox" data-casualty-filter="black" checked /> <i class="legend-casualty legend-black"></i> Black</label>
+            <label><input type="checkbox" data-casualty-filter="white" checked /> <i class="legend-casualty legend-white"></i> White</label>
+            <label><input type="checkbox" data-robot-type-filter="A" checked /> <i class="legend-robot legend-robot-a"></i> Type A</label>
+            <label><input type="checkbox" data-robot-type-filter="B" checked /> <i class="legend-robot legend-robot-b"></i> Type B</label>
+            <label><input type="checkbox" data-robot-type-filter="C" checked /> <i class="legend-robot legend-robot-c"></i> Type C</label>
+            <label><input type="checkbox" data-robot-id-visibility checked /> 로봇 ID</label>
+            <label><input type="checkbox" data-casualty-id-visibility /> 부상자 ID</label>
+            <label class="layer-disabled"><input type="checkbox" data-map-layer="experimentInitialPositions" disabled /> <i class="position-key position-key-initial" aria-hidden="true"></i> 실험 시작</label>
+            <label class="layer-disabled"><input type="checkbox" data-map-layer="robotFinalPositions" disabled /> <i class="position-key position-key-final" aria-hidden="true"></i> 실험 종료</label>
+          </div>
+          <div id="results-map-mount" class="results-map-stage"></div>
+          <div id="results-position-index" class="results-position-index" aria-live="polite">
+            <p>저장된 실험 위치가 없습니다.</p>
+          </div>
+          <p id="results-robot-position-note" class="map-result-note">
+            실험 실행 전에는 저장된 초기·최종 로봇 위치가 없습니다.
+          </p>
+        </section>
+        <details id="results-details" class="results-details" open>
+          <summary>상세 분석 및 실행된 시험 기록</summary>
+          <section class="results-tables" aria-label="실험 상세 표">
+            <article class="results-table-card">
+              <h3 id="robot-result-table-heading" tabindex="-1">로봇별 실험 결과</h3>
+              <div class="results-table-scroll" role="region" tabindex="0" aria-labelledby="robot-result-table-heading">
+                <table aria-labelledby="robot-result-table-heading">
+                  <thead><tr><th>로봇 ID</th><th>유형</th><th>Station</th><th>수용</th><th>가상 시험</th><th>시험 거리</th><th>예상 시간</th><th>가상 경과</th><th>실제 시험 시간</th><th>최종 상태</th></tr></thead>
+                  <tbody id="results-robot-table-body"><tr><td colspan="10">실험 결과 없음</td></tr></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="results-table-card">
+              <h3>Situation별 입력 스냅샷 통계</h3>
+              <div class="results-table-scroll">
+                <table>
+                  <thead><tr><th>Situation</th><th>Red</th><th>Yellow</th><th>Green</th><th>Black</th><th>White</th><th>전체</th><th>확인율</th><th>밀집도 / 1,000m²</th></tr></thead>
+                  <tbody id="results-situation-table-body"><tr><td colspan="9">실험 결과 없음</td></tr></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="results-table-card results-station-table-card">
+              <h3>실험 시점 Station별 로봇 보유 현황</h3>
+              <div class="results-table-scroll">
+                <table>
+                  <thead><tr><th>Station ID</th><th>이름</th><th>위도</th><th>경도</th><th>Type A</th><th>Type B</th><th>Type C</th><th>전체</th><th>최대 가상 수용 능력</th></tr></thead>
+                  <tbody id="results-station-table-body"><tr><td colspan="9">실험 결과 없음</td></tr></tbody>
+                </table>
+              </div>
+              <p class="map-result-note">실험 완료 로봇 수는 별도 결과 KPI에서 전체 보유 대수와 구분해 표시합니다.</p>
+            </article>
+          </section>
+          <section class="results-chart-grid" aria-label="실험 결과 그래프">
+            <p id="results-chart-status" class="chart-status results-chart-status" role="status" aria-live="polite">
+              실험 실행 전에는 저장된 결과 그래프가 없습니다.
+            </p>
+            <article class="chart-card">            <h3>실험 시점 5분류 구성 비율</h3><div class="chart-canvas-wrap"><canvas id="result-classification-chart" role="img" aria-label="실험 스냅샷의 5분류 부상자 구성"></canvas></div></article>
+            <article class="chart-card"><h3>상태 확인 및 미확인 비율</h3><div class="chart-canvas-wrap"><canvas id="result-status-ratio-chart" role="img" aria-label="실험 스냅샷의 상태 확인·미확인 비율"></canvas></div></article>
+            <article class="chart-card"><h3>실험 당시 인원과 1회 최대 수용 능력</h3><div class="chart-canvas-wrap"><canvas id="result-capacity-chart" role="img" aria-label="실험 당시 전체 가상 사상자와 가상 1회 최대 수용 능력 비교"></canvas></div></article>
+            <article class="chart-card"><h3>실험 시점 Station별 로봇 구성</h3><div class="chart-canvas-wrap"><canvas id="result-station-robots-chart" role="img" aria-label="실험 시작 시점 Station별 Type A, B, C 로봇 구성 누적 막대그래프"></canvas></div></article>
+            <article class="chart-card"><h3>실험 중 로봇 완료 추이</h3><div class="chart-canvas-wrap"><canvas id="result-completion-chart" role="img" aria-label="실험 가상시간에 따른 완료 로봇 수"></canvas></div></article>
+            <article class="chart-card chart-card-wide"><h3>실험 중 가상 속도</h3><div class="chart-canvas-wrap"><canvas id="result-velocity-chart" role="img" aria-label="저장된 가상 실험 중 선택 로봇 또는 참여 로봇 평균 속도 변화"></canvas></div></article>
+          </section>
+          <div id="results-analysis-chart-mount"></div>
+          <div id="results-motion-section-mount"></div>
+          <div id="results-motion-history" class="motion-history-list" aria-live="polite">
+            완료된 시험 기록이 없습니다.
+          </div>
+        </details>
+      </section>
+
+      <section id="robot-settings-view" class="app-view robot-settings-view" aria-label="Robot Settings 로봇 설정" hidden>
+        <div id="robot-settings-mount"></div>
+      </section>
+      <section class="analysis-dashboard" aria-labelledby="analysis-heading">
+        <div class="analysis-dashboard-heading">
+          <div>
+            <p class="eyebrow">VIRTUAL EXPERIMENT ANALYSIS</p>
+            <h2 id="analysis-heading">현재 입력 통계 그래프</h2>
+          </div>
+          <p>현재 Input 설정 기준입니다. 수용 능력은 가상 1회 최대치이며 실제 후송 완료 인원이 아닙니다.</p>
+        </div>
+        <p id="chart-status" class="chart-status" role="status" aria-live="polite"></p>
+        <div class="chart-grid">
+          <article class="chart-card">
+            <h3>Situation별 전체 부상자</h3>
+            <div class="chart-canvas-wrap"><canvas id="situation-total-chart" role="img" aria-label="Situation별 전체 부상자 수 막대그래프"></canvas></div>
+          </article>
+          <article class="chart-card">
+            <h3>Situation별 색상 구성</h3>
+            <div class="chart-canvas-wrap"><canvas id="situation-composition-chart" role="img" aria-label="Situation별 Red, Yellow, Green, Black, White 구성 누적 막대그래프"></canvas></div>
+          </article>
+          <article class="chart-card">
+            <h3>전체 색상별 구성</h3>
+            <div class="chart-canvas-wrap"><canvas id="casualty-composition-chart" role="img" aria-label="전체 Red, Yellow, Green, Black, White 구성 원형그래프"></canvas></div>
+          </article>
+          <article class="chart-card">
+            <h3>로봇 유형별 보유 현황</h3>
+            <div class="chart-canvas-wrap"><canvas id="robot-type-chart" role="img" aria-label="Type A, B, C 로봇 대수 막대그래프"></canvas></div>
+          </article>
+          <article class="chart-card chart-card-wide">
+            <h3>부상자와 가상 1회 최대 수용 능력</h3>
+            <div class="chart-canvas-wrap"><canvas id="capacity-comparison-chart" role="img" aria-label="전체 부상자 수와 로봇 가상 1회 최대 수용 능력 비교 그래프"></canvas></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="motion-test-view" class="motion-test-view" aria-label="가상 로봇 주행 시험" hidden>
+        <div class="motion-page-heading">
+          <div>
+            <p class="eyebrow">INDEPENDENT VIRTUAL DRIVE TEST</p>
+            <h1>가상 로봇 주행 시험</h1>
+          </div>
+          <p>
+            아래 제원과 결과는 사용자가 설정하는 가상 실험값입니다. 실제 장비 성능,
+            도로 주행 또는 구조 운용을 나타내지 않습니다.
+          </p>
+        </div>
+
+        <section class="motion-spec-section" aria-labelledby="motion-spec-heading">
+          <div class="motion-section-heading">
+            <div>
+              <p class="eyebrow">VIRTUAL ROBOT SPECIFICATIONS</p>
+              <h2 id="motion-spec-heading">로봇 유형별 가상 제원</h2>
+            </div>
+            <p>제원 변경은 해당 유형의 기존 로봇 객체에도 적용됩니다. 수용 인원은 A 1명, B 2명, C 4명으로 유지됩니다.</p>
+          </div>
+          <div class="motion-spec-grid">
+            <form class="motion-spec-card" data-type="A" novalidate>
+              <h3><span class="motion-spec-type"><i class="legend-robot legend-robot-a" aria-hidden="true"></i> Type A</span><span>수용 1명</span></h3>
+              <label>최대 이동속도 (m/s)<input name="maxSpeedMps" type="number" min="0.01" max="100" step="any" value="1" required /></label>
+              <label>가속도 (m/s²)<input name="accelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>감속도 크기 (m/s²)<input name="decelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>회전 각속도 (deg/s)<input name="turnRateDegPerSec" type="number" min="0.1" max="360" step="any" value="45" required /></label>
+              <label>최소 회전반경 (m)<input name="minimumTurnRadiusMeters" type="number" min="0.05" max="100" step="any" value="1" required /></label>
+              <label class="motion-checkbox"><input name="canRotateInPlace" type="checkbox" checked /> 제자리 회전 가능</label>
+              <button class="button button-primary" type="submit">Type A 제원 적용</button>
+              <p class="motion-spec-status" role="status" aria-live="polite"></p>
+            </form>
+            <form class="motion-spec-card" data-type="B" novalidate>
+              <h3><span class="motion-spec-type"><i class="legend-robot legend-robot-b" aria-hidden="true"></i> Type B</span><span>수용 2명</span></h3>
+              <label>최대 이동속도 (m/s)<input name="maxSpeedMps" type="number" min="0.01" max="100" step="any" value="1" required /></label>
+              <label>가속도 (m/s²)<input name="accelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>감속도 크기 (m/s²)<input name="decelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>회전 각속도 (deg/s)<input name="turnRateDegPerSec" type="number" min="0.1" max="360" step="any" value="45" required /></label>
+              <label>최소 회전반경 (m)<input name="minimumTurnRadiusMeters" type="number" min="0.05" max="100" step="any" value="1" required /></label>
+              <label class="motion-checkbox"><input name="canRotateInPlace" type="checkbox" checked /> 제자리 회전 가능</label>
+              <button class="button button-primary" type="submit">Type B 제원 적용</button>
+              <p class="motion-spec-status" role="status" aria-live="polite"></p>
+            </form>
+            <form class="motion-spec-card" data-type="C" novalidate>
+              <h3><span class="motion-spec-type"><i class="legend-robot legend-robot-c" aria-hidden="true"></i> Type C</span><span>수용 4명</span></h3>
+              <label>최대 이동속도 (m/s)<input name="maxSpeedMps" type="number" min="0.01" max="100" step="any" value="1" required /></label>
+              <label>가속도 (m/s²)<input name="accelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>감속도 크기 (m/s²)<input name="decelerationMps2" type="number" min="0.01" max="20" step="any" value="0.5" required /></label>
+              <label>회전 각속도 (deg/s)<input name="turnRateDegPerSec" type="number" min="0.1" max="360" step="any" value="45" required /></label>
+              <label>최소 회전반경 (m)<input name="minimumTurnRadiusMeters" type="number" min="0.05" max="100" step="any" value="1" required /></label>
+              <label class="motion-checkbox"><input name="canRotateInPlace" type="checkbox" checked /> 제자리 회전 가능</label>
+              <button class="button button-primary" type="submit">Type C 제원 적용</button>
+              <p class="motion-spec-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </section>
+
+        <section class="motion-test-section" aria-labelledby="motion-test-heading">
+          <div class="motion-section-heading">
+            <div>
+              <p class="eyebrow">KINEMATICS TEST ENVIRONMENT</p>
+              <h2 id="motion-test-heading">독립 주행 시험</h2>
+            </div>
+            <p>직선은 입력 거리, 곡선·방향 전환은 반경 × 회전각으로 이동 거리를 계산합니다.</p>
+          </div>
+          <div class="motion-test-grid">
+            <div class="motion-config-panel">
+              <form id="motion-test-form" novalidate>
+                <label>로봇 유형
+                  <select name="robotType">
+                    <option value="A">Type A</option>
+                    <option value="B">Type B</option>
+                    <option value="C">Type C</option>
+                  </select>
+                </label>
+                <label>시험 환경
+                  <select name="scenario">
+                    <option value="straight">직선 주행</option>
+                    <option value="curve">곡선 주행</option>
+                    <option value="turn90">90도 방향 전환</option>
+                    <option value="uturn">180도 U턴</option>
+                    <option value="inPlace">제자리 회전</option>
+                  </select>
+                </label>
+                <div class="motion-input-grid">
+                  <label>직선 거리 (m)
+                    <input name="distanceMeters" type="number" min="0" max="100000" step="any" value="10" inputmode="decimal" />
+                  </label>
+                  <label>회전 각도 (deg)
+                    <input name="turnAngleDegrees" type="number" min="0" max="720" step="any" value="90" inputmode="decimal" />
+                  </label>
+                  <label>회전반경 (m)
+                    <input name="turnRadiusMeters" type="number" min="0.01" max="10000" step="any" value="2" inputmode="decimal" />
+                  </label>
+                </div>
+                <p class="motion-help">
+                  곡선·방향 전환의 회전반경은 선택한 로봇의 최소 회전반경 이상이어야 합니다.
+                  각속도 제한으로 곡선 주행 속도가 낮아질 수 있습니다.
+                </p>
+                <div class="motion-actions">
+                  <button id="start-motion" class="button button-primary" type="button">시험 시작</button>
+                  <button id="stop-motion" class="button button-secondary" type="button" disabled>정지</button>
+                  <button id="reset-motion" class="button button-secondary" type="button">초기화</button>
+                </div>
+                <p id="motion-status" class="status-message" role="status" aria-live="polite">
+                  시험 조건을 설정하고 시작하세요. 모든 값은 가상 실험용입니다.
+                </p>
+              </form>
+              <dl class="motion-readout" aria-live="polite">
+                <div><dt>주행 거리</dt><dd id="motion-distance">0.00 m</dd></div>
+                <div><dt>현재 속도</dt><dd id="motion-current-speed">0.00 m/s</dd></div>
+                <div><dt>설정 최대 속도</dt><dd id="motion-max-speed">0.00 m/s</dd></div>
+                <div><dt>시험 적용 최대 속도</dt><dd id="motion-effective-max-speed">0.00 m/s</dd></div>
+                <div><dt>회전 각도</dt><dd id="motion-angle">0.0°</dd></div>
+                <div><dt>현재 회전 각속도</dt><dd id="motion-current-turn-rate">0.0°/s</dd></div>
+                <div><dt>예상 소요시간</dt><dd id="motion-expected-time">0.00 s</dd></div>
+                <div><dt>시뮬레이션 경과</dt><dd id="motion-elapsed-time">0.00 s</dd></div>
+              </dl>
+            </div>
+            <div class="motion-visual-panel">
+              <div class="motion-canvas-wrap">
+                <canvas id="motion-canvas" role="img" aria-label="가상 로봇 주행 경로 및 방향 애니메이션"></canvas>
+              </div>
+              <p class="motion-canvas-caption">경로 그림은 주행 상태를 설명하기 위한 개략도이며 실제 지도·축척과 무관합니다.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="motion-results-section" aria-labelledby="motion-results-heading">
+          <div class="motion-section-heading">
+            <div>
+              <p class="eyebrow">VIRTUAL TRIAL RESULTS</p>
+              <h2 id="motion-results-heading">주행 시험 결과</h2>
+            </div>
+            <button id="clear-motion-history" class="button button-secondary" type="button">결과 기록 지우기</button>
+          </div>
+          <p class="motion-help">완료된 시험의 유형별 예상시간과 시뮬레이션 시간, 현재 시험의 속도 변화를 표시합니다.</p>
+          <div class="motion-chart-grid">
+            <article class="chart-card">
+              <h3>로봇 유형별 시험 결과 비교</h3>
+              <div class="chart-canvas-wrap"><canvas id="motion-result-chart" role="img" aria-label="가상 주행 시험 유형별 예상 및 시뮬레이션 시간 비교"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <h3>시간에 따른 현재 속도</h3>
+              <div class="chart-canvas-wrap"><canvas id="motion-velocity-chart" role="img" aria-label="가상 주행 시험의 시간별 속도 변화"></canvas></div>
+            </article>
+          </div>
+          <p id="motion-chart-status" class="chart-status" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <footer class="footer site-footer">
+        <section class="site-guide" aria-label="사이트 하단 안내">
+          <details>
+            <summary>프로젝트 소개</summary>
+            <p>RescueSim은 대학 학술 연구 및 교육 목적으로 개발된 가상 재난 자원 분석 및 로봇 운동학 시뮬레이터입니다.</p>
+            <p>프로그램에서 사용되는 가상 부상자 정보, 가상 생존확률, 로봇 제원 및 시뮬레이션 결과는 가상의 실험 조건과 수학적 가정을 기반으로 합니다.</p>
+          </details>
+          <details>
+            <summary>이용 안내</summary>
+            <p class="site-guide-draft">공개 전 개발자 검토용 초안</p>
+            <p><strong>실제 개인정보 및 환자정보를 입력하지 마십시오.</strong></p>
+            <p>Input에서 가상 조건을 설정하거나 발표용 예제를 불러온 뒤 Simulation에서 시험하세요. Results에는 숫자 요약과 로봇별 결과 표가 있습니다.</p>
+            <p>Input의 데이터 관리에서 JSON 백업, 복원, RescueSim 로컬 데이터 삭제를 할 수 있습니다.</p>
+          </details>
+          <details>
+            <summary>개인정보 처리 및 저장 안내</summary>
+            <p class="site-guide-draft">공개 전 개발자 검토용 초안</p>
+            <p>RescueSim 앱 코드에는 계정·인증, 쿠키 설정, 광고 또는 방문자 추적 기능이 없습니다. 가상 분석 좌표, 부상자 분류와 확률, Station 이름과 로봇 제원, 시험 설정과 이력은 현재 웹 출처의 브라우저 저장소에 자동 저장됩니다. JSON 가져오기와 가상 실험은 이 브라우저에서 처리됩니다. 앱은 워크스페이스를 서버에 업로드하지 않으며, 내보내기는 사용자 기기에 파일을 만듭니다.</p>
+            <p>페이지를 GitHub Pages로 제공하면 GitHub가 접속 정보를 받을 수 있습니다. 지도·라이브러리·글꼴 요청은 OpenStreetMap, UNPKG, jsDelivr, Google Fonts로 전송됩니다. 요청에는 IP 주소, 브라우저 정보, 참조 주소가 포함될 수 있으며, 타일 주소에는 표시한 지도 영역이 반영됩니다. 각 서비스의 처리는 해당 서비스 안내를 확인하세요.</p>
+            <ul class="site-guide-links">
+              <li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages 접속 정보</a></li>
+              <li><a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap 개인정보 안내</a></li>
+              <li><a href="https://unpkg.com/">UNPKG 제공 방식</a></li>
+              <li><a href="https://github.com/jsdelivr/jsdelivr/blob/master/Privacy%20Policy.md">jsDelivr 개인정보 안내</a></li>
+              <li><a href="https://fonts.googleblog.com/2022/11/your-privacy-and-google-fonts.html">Google Fonts 개인정보 안내</a></li>
+            </ul>
+            <p>데이터는 브라우저 저장소를 지우거나 Input에서 RescueSim 로컬 데이터를 삭제할 때까지 남을 수 있습니다. 삭제 전 필요한 자료를 JSON으로 백업하고, 같은 주소의 다른 RescueSim 탭을 닫으세요. 다운로드한 파일은 사용자 기기에서 직접 관리하세요.</p>
+          </details>
+          <details>
+            <summary>연구 목적 및 한계</summary>
+            <p>본 프로그램은 실제 의료적 판단, 환자 분류, 긴급 구조 의사결정 또는 실제 로봇 운용을 위한 시스템이 아닙니다.</p>
+            <p>지도는 저장된 기준 위치를, Canvas는 독립 가상 시험의 진행도를 표시합니다. Results에서 시작·종료 좌표와 로봇별 기록을 확인할 수 있습니다.</p>
+          </details>
+          <details>
+            <summary>오픈소스 및 지도 출처</summary>
+            <ul>
+              <li><a href="https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE">Leaflet 1.9.4 · BSD 2-Clause</a></li>
+              <li><a href="https://github.com/chartjs/Chart.js/blob/v4.4.8/LICENSE.md">Chart.js 4.4.8 · MIT</a></li>
+              <li><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자 · 지도 데이터 ODbL</a> · <a href="https://operations.osmfoundation.org/policies/tiles/">표준 타일 정책</a></li>
+              <li>Google Fonts · <a href="https://github.com/google/fonts/blob/main/ofl/dmmono/OFL.txt">DM Mono</a>, <a href="https://github.com/google/fonts/blob/main/ofl/dmsans/OFL.txt">DM Sans</a>, <a href="https://github.com/google/fonts/blob/main/ofl/notosanskr/OFL.txt">Noto Sans KR</a> · SIL OFL 1.1</li>
+            </ul>
+          </details>
+        </section>
+        <div class="footer-meta">
+          <span>RescueSim <span class="footer-divider">/</span> Phase 8.4</span>
+          <span>지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 기여자</a></span>
+        </div>
+      </footer>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <template id="app-scripts">
+      <script src="main.js"></script>
+      <script src="situation.js"></script>
+      <script src="robot.js"></script>
+      <script src="robot-visuals.js"></script>
+      <script src="station.js"></script>
+      <script src="analysis.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
+        integrity="sha384-T/4KgSWuZEPozpPz7rnnp/5lDSnpY1VPJCojf1S81uTHS1E38qgLfMgVsAeRCWc4"
+        crossorigin="anonymous"></script>
+      <script src="chart.js"></script>
+      <script src="kinematics.js"></script>
+      <script src="simulation-view.js"></script>
+      <script src="motion-test.js"></script>
+      <script src="simulation.js"></script>
+      <script src="results.js"></script>
+      <script src="scenario.js"></script>
+      <script src="tabs.js"></script>
+    </template>
+    <script>
+      (() => {
+        if (!window.L || !document.getElementById("leaflet-stylesheet").sheet) {
+          document.querySelector(".app-shell").style.display = "none";
+          document.getElementById("startup-error").hidden = false;
+          return;
+        }
+        const sources = document.getElementById("app-scripts").content.querySelectorAll("script");
+        for (const source of sources) {
+          const script = document.createElement("script");
+          script.async = false;
+          for (const attribute of source.attributes) {
+            script.setAttribute(attribute.name, attribute.value);
+          }
+          document.body.append(script);
+        }
+      })();
+    </script>
+  </body>
+</html>
