@@ -19,6 +19,7 @@ const statusMessage = document.getElementById("status-message");
 const coordinateReadout = document.getElementById("coordinate-readout");
 const mapHint = document.getElementById("map-hint");
 let analysisAreaApplied = false;
+let analysisAreaLocked = false;
 let mapPickHandler = null;
 const areaChangeValidators = [];
 
@@ -197,9 +198,7 @@ function startLocationPick(entityLabel, handler) {
 function cancelLocationPick() {
   const wasPicking = Boolean(mapPickHandler);
   mapPickHandler = null;
-  mapHint.innerHTML = coordinatePickEnabled
-    ? '<span aria-hidden="true">↖</span> 지도를 클릭해 분석 중심 좌표를 선택하세요'
-    : '<span aria-hidden="true">↖</span> 분석 중심 좌표 클릭은 Input 탭에서만 가능합니다';
+  updateCoordinateHint();
   if (wasPicking) {
     window.dispatchEvent(new Event("rescue-sim-pick-cancelled"));
   }
@@ -210,14 +209,68 @@ function setCoordinatePickEnabled(enabled) {
   coordinatePickEnabled = Boolean(enabled);
   if (!coordinatePickEnabled) {
     cancelLocationPick();
-    mapHint.innerHTML = '<span aria-hidden="true">↖</span> 분석 중심 좌표 클릭은 Input 탭에서만 가능합니다';
   } else if (!mapPickHandler) {
-    mapHint.innerHTML = '<span aria-hidden="true">↖</span> 지도를 클릭해 분석 중심 좌표를 선택하세요';
+    updateCoordinateHint();
   }
 }
 
-// 적용 또는 미리보기 상태의 중심 좌표와 분석 원을 갱신합니다.
+const lockAreaButton = document.getElementById("lock-analysis-area");
+const unlockAreaButton = document.getElementById("unlock-analysis-area");
+const applyAreaButton = document.getElementById("apply-area");
+
+function updateCoordinateHint() {
+  let hint = "지도를 클릭해 분석 중심 좌표를 선택하세요";
+  if (analysisAreaLocked) {
+    hint = "분석 영역 고정 중 · 지도 탐색 및 객체 위치 선택 가능";
+  } else if (!coordinatePickEnabled) {
+    hint = "분석 중심 좌표 클릭은 Input 탭에서만 가능합니다";
+  }
+  mapHint.textContent = hint;
+}
+
+function renderAnalysisLock() {
+  lockAreaButton.disabled = !analysisAreaApplied || analysisAreaLocked;
+  unlockAreaButton.disabled = !analysisAreaLocked;
+  applyAreaButton.disabled = analysisAreaLocked;
+  latitudeInput.readOnly = analysisAreaLocked;
+  longitudeInput.readOnly = analysisAreaLocked;
+  document.getElementById("analysis-lock-status").textContent = analysisAreaLocked
+    ? "🔒 분석 영역 고정 중. 중심을 변경하려면 고정을 해제하세요."
+    : "🔓 분석 영역 고정 해제 상태";
+  if (!mapPickHandler) {
+    updateCoordinateHint();
+  }
+}
+
+function setAnalysisAreaLock(locked) {
+  analysisAreaLocked = locked;
+  renderAnalysisLock();
+  window.dispatchEvent(new Event("rescue-sim-data-changed"));
+}
+
+lockAreaButton.addEventListener("click", function () {
+  if (analysisAreaApplied) {
+    const center = analysisCircle.getLatLng();
+    latitudeInput.value = center.lat.toFixed(6);
+    longitudeInput.value = center.lng.toFixed(6);
+    setAnalysisAreaLock(true);
+  }
+});
+unlockAreaButton.addEventListener("click", function () {
+  setAnalysisAreaLock(false);
+});
+renderAnalysisLock();
+
+// 입력에서 중심을 변경할 때는 잠금 상태를 확인합니다.
 function applyAnalysisArea(latitude, longitude, applied = true) {
+  if (analysisAreaLocked) {
+    return false;
+  }
+  return restoreAnalysisArea(latitude, longitude, applied, false);
+}
+
+// 워크스페이스를 복원할 때 저장된 중심과 잠금 상태를 함께 적용합니다.
+function restoreAnalysisArea(latitude, longitude, applied, locked) {
   const validationMessage = validateCoordinates(latitude, longitude);
   if (validationMessage) {
     statusMessage.textContent = validationMessage;
@@ -245,6 +298,8 @@ function applyAnalysisArea(latitude, longitude, applied = true) {
     map.setView(KOREA_VIEW.center, KOREA_VIEW.zoom);
   }
   analysisAreaApplied = applied;
+  analysisAreaLocked = applied && locked;
+  renderAnalysisLock();
   statusMessage.textContent = applied
     ? "분석 영역을 적용했습니다. 반경 200m 범위를 표시합니다."
     : "기본 200m 원은 미리보기입니다. 분석 영역 적용 후 Situation과 Station을 설정하세요.";
@@ -278,7 +333,7 @@ map.on("click", function (event) {
     return;
   }
 
-  if (!coordinatePickEnabled) {
+  if (!coordinatePickEnabled || analysisAreaLocked) {
     return;
   }
 
@@ -296,6 +351,11 @@ map.on("click", function (event) {
 
 // 초기 화면과 중심 좌표를 대한민국 전체 보기 상태로 복원합니다.
 document.getElementById("reset-map").addEventListener("click", function () {
+  if (analysisAreaLocked) {
+    cancelLocationPick();
+    map.fitBounds(analysisCircle.getBounds(), { padding: [48, 48], maxZoom: 17 });
+    return;
+  }
   const relationshipMessage = getAreaChangeError(KOREA_VIEW.center[0], KOREA_VIEW.center[1]);
   if (relationshipMessage) {
     statusMessage.textContent = `초기화할 수 없습니다. ${relationshipMessage}`;
@@ -311,6 +371,7 @@ document.getElementById("reset-map").addEventListener("click", function () {
   coordinateReadout.textContent = `${KOREA_VIEW.center[0].toFixed(4)}°N, ${KOREA_VIEW.center[1].toFixed(4)}°E`;
   map.setView(KOREA_VIEW.center, KOREA_VIEW.zoom);
   analysisAreaApplied = true;
+  renderAnalysisLock();
   statusMessage.textContent = "대한민국 전체 보기로 초기화했습니다.";
   statusMessage.dataset.state = "";
   window.dispatchEvent(new Event("rescue-sim-data-changed"));
@@ -322,6 +383,10 @@ window.RescueSimMap = {
   analysisRadiusMeters: ANALYSIS_RADIUS_METERS,
   validateCoordinates: validateCoordinates,
   applyAnalysisArea: applyAnalysisArea,
+  restoreAnalysisArea: restoreAnalysisArea,
+  isAnalysisAreaLocked: function () {
+    return analysisAreaLocked;
+  },
   isAnalysisAreaApplied: function () {
     return analysisAreaApplied;
   },

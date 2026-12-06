@@ -33,7 +33,7 @@
         </a>
         <div class="topbar-meta">
           <span class="environment-tag"><span></span> 학술용 시뮬레이션</span>
-          <span class="phase-label">PHASE 8.6 <b>공통 디자인 시스템</b></span>
+          <span class="phase-label">PHASE 8.7 <b>분석 영역 고정 · Fleet</b></span>
         </div>
       </header>
 
@@ -253,6 +253,11 @@
             <button id="apply-area" class="button button-primary" type="button">
               <span aria-hidden="true">◎</span> 분석 영역 적용
             </button>
+            <div class="analysis-lock-actions">
+              <button id="lock-analysis-area" class="button button-secondary" type="button" disabled>분석 영역 고정</button>
+              <button id="unlock-analysis-area" class="button button-secondary" type="button" disabled>분석 영역 고정 해제</button>
+            </div>
+            <p id="analysis-lock-status" class="field-hint" role="status"></p>
             <p id="status-message" class="status-message" role="status" aria-live="polite">
               기본 200m 원은 미리보기입니다. 분석 영역 적용 후 Situation을 설정하세요.
             </p>
@@ -447,133 +452,135 @@
             <p class="eyebrow">VIRTUAL SIMULATION WORKSPACE</p>
             <h1>시뮬레이션</h1>
           </div>
-          <p>Input에서 전체 로봇 통합 실험을 시작하거나, 아래에서 기존 단일 로봇 시험을 개별 실행할 수 있습니다. 모든 경로는 가상 시험 경로입니다.</p>
+          <p>모든 Station의 등록 로봇을 같은 가상 시계로 시험합니다. 지도상의 움직임은 학술용 가상 위치입니다.</p>
         </div>
-        <div class="simulation-summary" aria-label="실시간 가상 실험 통계" aria-live="polite">
-          <div><span>가상 실험 경과</span><strong id="simulation-elapsed">0.00 s</strong><small id="simulation-real-elapsed">실제 0.00 s</small></div>
-          <div><span>전체 로봇</span><strong id="simulation-total-robots">0</strong><small>대</small></div>
+        <section class="simulation-fleet-panel" aria-labelledby="simulation-fleet-heading">
+          <h2 id="simulation-fleet-heading">전체 Fleet 시험</h2>
+          <div class="simulation-playback-settings">
+            <label for="simulation-playback-speed">재생 속도</label>
+            <select id="simulation-playback-speed" name="playbackSpeed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="5">5×</option>
+              <option value="10">10×</option>
+            </select>
+          </div>
+          <div class="simulation-playback-actions">
+            <button id="simulation-start-fleet" class="button button-primary" type="button">전체 Fleet 시험 시작</button>
+            <button id="simulation-pause" class="button button-secondary" type="button" disabled>일시정지</button>
+            <button id="simulation-resume" class="button button-secondary" type="button" disabled>재개</button>
+            <button id="simulation-end" class="button button-secondary" type="button" disabled>종료</button>
+            <button id="simulation-reset" class="button button-secondary" type="button">초기화</button>
+          </div>
+          <p id="simulation-status" class="status-message" role="status" aria-live="polite">
+            분석 영역을 적용하고 Station에 로봇을 등록하세요.
+          </p>
+          <p id="simulation-fleet-launch-status" class="field-hint"></p>
+        </section>
+        <div class="simulation-summary" aria-label="실시간 가상 실험 통계">
+          <div><span>가상 실험 경과</span><strong id="simulation-elapsed">0.00 s</strong><small id="simulation-real-elapsed">실제 0.00 s</small><small id="simulation-run-mode">시험 대기</small></div>
+          <div><span>등록 로봇</span><strong id="simulation-total-robots">0</strong><small>대</small></div>
           <div><span>실험 참여</span><strong id="simulation-participating-robots">0</strong><small>대</small></div>
           <div class="simulation-count-idle"><span>대기</span><strong id="simulation-idle-robots">0</strong><small>대</small></div>
           <div class="simulation-count-active"><span>이동·회전 중</span><strong id="simulation-active-robots">0</strong><small>대</small></div>
           <div class="simulation-count-completed"><span>실험 종료</span><strong id="simulation-completed-robots">0</strong><small id="simulation-completion-rate">대 · 완료율 —</small></div>
+          <div><span>등록 유형별 대수</span><small id="simulation-type-counts">A 0 · B 0 · C 0</small></div>
+          <div><span>현재 배속</span><strong id="simulation-speed-current">1×</strong></div>
           <div class="simulation-progress-card">
             <span>가상시간 진행률</span>
             <strong id="simulation-progress-text">0%</strong>
             <progress id="simulation-progress" value="0" max="100">0%</progress>
           </div>
         </div>
-        <div class="simulation-layout">
-          <div class="simulation-map-stage">
-            <div id="simulation-map-mount">
-              <p class="simulation-visual-note">Fleet 지도에는 실험에 저장되는 시작·목표 좌표 사이의 가상 위치를 표시합니다. 실제 도로 경로를 표시하거나 추적하는 기능은 아닙니다.</p>
-            </div>
-            <section class="simulation-visual-panel" aria-labelledby="simulation-visual-heading">
-              <div class="simulation-visual-heading">
-                <div>
-                  <p class="eyebrow">INDEPENDENT KINEMATICS VIEW</p>
-                  <h2 id="simulation-visual-heading">독립 가상 주행 화면</h2>
-                </div>
-                <strong id="simulation-selected-robot">로봇 미선택</strong>
-              </div>
-              <div id="simulation-fleet-controls" class="simulation-fleet-controls" hidden>
-                <fieldset class="simulation-fleet-type-filters">
-                  <legend>Fleet 유형 필터</legend>
-                  <label><input type="checkbox" data-fleet-type-filter="A" checked /><i class="legend-robot legend-robot-a" aria-hidden="true"></i> Type A</label>
-                  <label><input type="checkbox" data-fleet-type-filter="B" checked /><i class="legend-robot legend-robot-b" aria-hidden="true"></i> Type B</label>
-                  <label><input type="checkbox" data-fleet-type-filter="C" checked /><i class="legend-robot legend-robot-c" aria-hidden="true"></i> Type C</label>
-                </fieldset>
-                <label class="simulation-fleet-id-toggle"><input id="simulation-fleet-show-ids" type="checkbox" checked /> ID 표시</label>
-                <div class="simulation-fleet-page-controls">
-                  <button id="simulation-fleet-previous-page" class="button button-secondary" type="button" aria-label="Fleet 이전 페이지" disabled>이전</button>
-                  <span id="simulation-fleet-page-status" role="status" aria-live="polite"></span>
-                  <button id="simulation-fleet-next-page" class="button button-secondary" type="button" aria-label="Fleet 다음 페이지" disabled>다음</button>
-                </div>
-              </div>
-              <div class="simulation-canvas-wrap">
-                <canvas id="simulation-canvas" role="img" aria-label="단일 또는 복수 가상 로봇의 동시 주행 경로와 상태 애니메이션"></canvas>
-              </div>
-              <p class="simulation-visual-note">
-                Canvas는 같은 가상 시계로 진행하는 독립 운동학 시험입니다. 레인의 직선·회전 진행과 지도상의 좌표 보간은 서로 다른 표현입니다.
-              </p>
-              <button id="simulation-show-result-table" class="button button-secondary simulation-table-link" type="button">저장된 로봇별 결과 표 보기</button>
-            </section>
-          </div>
-          <aside class="simulation-control-card" aria-label="시나리오 재생 제어">
-            <p class="eyebrow">SCENARIO PLAYBACK</p>
-            <h2>단일 로봇 시험 설정</h2>
-            <form id="simulation-form" novalidate>
-              <label>실험할 로봇
-                <select id="simulation-robot" name="robotId" required>
-                  <option value="">등록된 로봇 없음</option>
-                </select>
-              </label>
-              <fieldset class="simulation-position-fields">
-                <legend>시작 위치 (기본: 선택 로봇의 현재 좌표)</legend>
-                <div class="simulation-coordinate-grid">
-                  <label>위도<input id="simulation-start-latitude" name="startLatitude" type="number" min="33" max="39" step="any" required /></label>
-                  <label>경도<input id="simulation-start-longitude" name="startLongitude" type="number" min="124" max="132" step="any" required /></label>
-                </div>
-                <button id="simulation-pick-start" class="button button-pick" type="button">지도에서 시작 위치 선택</button>
-              </fieldset>
-              <fieldset class="simulation-position-fields">
-                <legend>실험 종료 위치</legend>
-                <div class="simulation-coordinate-grid">
-                  <label>위도<input id="simulation-end-latitude" name="endLatitude" type="number" min="33" max="39" step="any" required /></label>
-                  <label>경도<input id="simulation-end-longitude" name="endLongitude" type="number" min="124" max="132" step="any" required /></label>
-                </div>
-                <button id="simulation-pick-end" class="button button-pick" type="button">지도에서 종료 위치 선택</button>
-              </fieldset>
-              <label>가상 운동학 시험
-                <select id="simulation-scenario" name="scenario">
-                  <option value="straight">직선 주행</option>
-                  <option value="curve">곡선 주행</option>
-                  <option value="turn90">90도 방향 전환</option>
-                  <option value="uturn">180도 U턴</option>
-                  <option value="inPlace">제자리 회전</option>
-                </select>
-              </label>
-              <div class="simulation-kinematics-fields">
-                <label>회전 각도 (deg)
-                  <input id="simulation-angle" name="turnAngleDegrees" type="number" min="0.01" max="720" step="any" value="90" />
-                </label>
-                <label>회전반경 (m)
-                  <input id="simulation-radius" name="turnRadiusMeters" type="number" min="0.01" max="10000" step="any" value="2" />
-                </label>
-              </div>
-              <p id="simulation-distance-readout" class="simulation-distance-readout">주행거리와 예상시간은 설정 후 계산됩니다.</p>
-            </form>
-            <div class="simulation-playback-settings">
-              <label for="simulation-playback-speed">재생 속도</label>
-              <select id="simulation-playback-speed" name="playbackSpeed">
-                <option value="0.5">0.5×</option>
-                <option value="1" selected>1×</option>
-                <option value="2">2×</option>
-                <option value="5">5×</option>
-                <option value="10">10×</option>
-              </select>
-            </div>
-            <div class="simulation-playback-actions">
-              <button id="simulation-start" class="button button-primary" type="button">선택 로봇 시험 시작</button>
-              <button id="simulation-pause" class="button button-secondary" type="button" disabled>일시정지</button>
-              <button id="simulation-resume" class="button button-secondary" type="button" disabled>재개</button>
-              <button id="simulation-end" class="button button-secondary" type="button" disabled>종료</button>
-              <button id="simulation-reset" class="button button-secondary" type="button">초기화</button>
-            </div>
-            <p id="simulation-status" class="status-message" role="status" aria-live="polite">
-              로봇과 위치를 설정하고 가상 실험을 시작하세요.
-            </p>
-            <p class="simulation-scope-note">
-              이 설정은 기존의 단일 로봇 독립 주행시험입니다. 복수 로봇 일괄 시험은 Input 탭의 시작 버튼을 사용합니다.
-              실제 도로 경로·자동 배정·환자 배정은 수행하지 않습니다.
-            </p>
-            <section class="simulation-robot-state-panel" aria-labelledby="simulation-robot-state-heading">
-              <h3 id="simulation-robot-state-heading">로봇 상태</h3>
-              <ul id="simulation-robot-status-list" class="simulation-robot-status-list">
-                <li>입력 탭에서 Station과 로봇을 추가하세요.</li>
-              </ul>
-            </section>
-          </aside>
+        <div id="simulation-map-mount">
+          <p class="simulation-visual-note">Fleet 지도에는 실험에 저장되는 시작·목표 좌표 사이의 가상 위치를 표시합니다. 실제 도로 경로를 표시하거나 추적하는 기능은 아닙니다.</p>
         </div>
+        <section class="simulation-robot-state-panel" aria-labelledby="simulation-robot-state-heading">
+          <h3 id="simulation-robot-state-heading">전체 로봇 진행 현황</h3>
+          <ul id="simulation-robot-status-list" class="simulation-robot-status-list">
+            <li>입력 탭에서 Station과 로봇을 추가하세요.</li>
+          </ul>
+        </section>
+        <details class="simulation-disclosure">
+          <summary>보조 Canvas 운동학 분석</summary>
+          <section class="simulation-visual-panel" aria-labelledby="simulation-visual-heading">
+            <div class="simulation-visual-heading">
+              <div>
+                <p class="eyebrow">INDEPENDENT KINEMATICS VIEW</p>
+                <h2 id="simulation-visual-heading">독립 가상 주행 화면</h2>
+              </div>
+              <strong id="simulation-selected-robot">로봇 미선택</strong>
+            </div>
+            <div id="simulation-fleet-controls" class="simulation-fleet-controls" hidden>
+              <fieldset class="simulation-fleet-type-filters">
+                <legend>Fleet 유형 필터</legend>
+                <label><input type="checkbox" data-fleet-type-filter="A" checked /><i class="legend-robot legend-robot-a" aria-hidden="true"></i> Type A</label>
+                <label><input type="checkbox" data-fleet-type-filter="B" checked /><i class="legend-robot legend-robot-b" aria-hidden="true"></i> Type B</label>
+                <label><input type="checkbox" data-fleet-type-filter="C" checked /><i class="legend-robot legend-robot-c" aria-hidden="true"></i> Type C</label>
+              </fieldset>
+              <label class="simulation-fleet-id-toggle"><input id="simulation-fleet-show-ids" type="checkbox" checked /> ID 표시</label>
+              <div class="simulation-fleet-page-controls">
+                <button id="simulation-fleet-previous-page" class="button button-secondary" type="button" aria-label="Fleet 이전 페이지" disabled>이전</button>
+                <span id="simulation-fleet-page-status" role="status" aria-live="polite"></span>
+                <button id="simulation-fleet-next-page" class="button button-secondary" type="button" aria-label="Fleet 다음 페이지" disabled>다음</button>
+              </div>
+            </div>
+            <div class="simulation-canvas-wrap">
+              <canvas id="simulation-canvas" role="img" aria-label="단일 또는 복수 가상 로봇의 동시 주행 경로와 상태 애니메이션"></canvas>
+            </div>
+            <p class="simulation-visual-note">
+              Canvas는 같은 가상 시계로 진행하는 독립 운동학 시험입니다. 레인의 직선·회전 진행과 지도상의 좌표 보간은 서로 다른 표현입니다.
+            </p>
+            <button id="simulation-show-result-table" class="button button-secondary simulation-table-link" type="button">저장된 로봇별 결과 표 보기</button>
+          </section>
+        </details>
+        <details class="simulation-control-card simulation-disclosure">
+          <summary>단일 로봇 상세 시험</summary>
+          <form id="simulation-form" novalidate>
+            <label>실험할 로봇
+              <select id="simulation-robot" name="robotId" required>
+                <option value="">등록된 로봇 없음</option>
+              </select>
+            </label>
+            <fieldset class="simulation-position-fields">
+              <legend>시작 위치 (기본: 선택 로봇의 현재 좌표)</legend>
+              <div class="simulation-coordinate-grid">
+                <label>위도<input id="simulation-start-latitude" name="startLatitude" type="number" min="33" max="39" step="any" required /></label>
+                <label>경도<input id="simulation-start-longitude" name="startLongitude" type="number" min="124" max="132" step="any" required /></label>
+              </div>
+              <button id="simulation-pick-start" class="button button-pick" type="button">지도에서 시작 위치 선택</button>
+            </fieldset>
+            <fieldset class="simulation-position-fields">
+              <legend>실험 종료 위치</legend>
+              <div class="simulation-coordinate-grid">
+                <label>위도<input id="simulation-end-latitude" name="endLatitude" type="number" min="33" max="39" step="any" required /></label>
+                <label>경도<input id="simulation-end-longitude" name="endLongitude" type="number" min="124" max="132" step="any" required /></label>
+              </div>
+              <button id="simulation-pick-end" class="button button-pick" type="button">지도에서 종료 위치 선택</button>
+            </fieldset>
+            <label>가상 운동학 시험
+              <select id="simulation-scenario" name="scenario">
+                <option value="straight">직선 주행</option>
+                <option value="curve">곡선 주행</option>
+                <option value="turn90">90도 방향 전환</option>
+                <option value="uturn">180도 U턴</option>
+                <option value="inPlace">제자리 회전</option>
+              </select>
+            </label>
+            <div class="simulation-kinematics-fields">
+              <label>회전 각도 (deg)
+                <input id="simulation-angle" name="turnAngleDegrees" type="number" min="0.01" max="720" step="any" value="90" />
+              </label>
+              <label>회전반경 (m)
+                <input id="simulation-radius" name="turnRadiusMeters" type="number" min="0.01" max="10000" step="any" value="2" />
+              </label>
+            </div>
+            <p id="simulation-distance-readout" class="simulation-distance-readout">주행거리와 예상시간은 설정 후 계산됩니다.</p>
+          </form>
+            <button id="simulation-start" class="button button-primary" type="button">선택 로봇 시험 시작</button>
+          <p class="simulation-scope-note">단일 시험에도 위의 재생 제어를 사용합니다. 주행 화면을 보려면 보조 Canvas 운동학 분석을 펼치세요.</p>
+        </details>
       </section>
 
       <section id="results-view" class="app-view results-view" aria-label="Results 결과 분석" hidden>
@@ -965,7 +972,7 @@
           </details>
         </section>
         <div class="footer-meta">
-          <span>RescueSim <span class="footer-divider">/</span> Phase 8.6</span>
+          <span>RescueSim <span class="footer-divider">/</span> Phase 8.7</span>
           <span>지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 기여자</a></span>
         </div>
       </footer>

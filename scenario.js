@@ -30,6 +30,7 @@
         center: { lat: center.lat, lng: center.lng },
         radiusMeters: mapApi.analysisRadiusMeters,
         applied: mapApi.isAnalysisAreaApplied(),
+        locked: mapApi.isAnalysisAreaLocked(),
       },
       probabilities: analysisApi.getProbabilities(),
       robotSpecifications: {
@@ -376,6 +377,10 @@
     if (area.applied !== undefined && typeof area.applied !== "boolean") {
       return "분석 영역 적용 상태가 유효하지 않습니다.";
     }
+    if ((area.locked !== undefined && typeof area.locked !== "boolean") ||
+      (area.locked === true && area.applied === false)) {
+      return "분석 영역 잠금 상태가 유효하지 않습니다.";
+    }
     const centerError = validateCoordinatePair(area.center, "분석 영역 중심");
     if (centerError) {
       return centerError;
@@ -532,7 +537,7 @@
       if (!["straight", "curve", "turn90", "uturn", "inPlace"].includes(simulation.scenario) ||
         !["0.5", "1", "2", "5", "10"].includes(String(simulation.playbackSpeed)) ||
         (simulation.robotId && !robotIds.has(simulation.robotId)) ||
-        !isNumberInRange(simulation.turnAngleDegrees, 0.01, 720) ||
+        !isNumberInRange(simulation.turnAngleDegrees, simulation.scenario === "straight" ? 0 : 0.01, 720) ||
         !isNumberInRange(simulation.turnRadiusMeters, 0.01, 10000)) {
         return "통합 시뮬레이션 설정이 유효하지 않습니다.";
       }
@@ -576,8 +581,8 @@
     stationApi.clearAll();
     document.getElementById("latitude").value = input.analysisArea.center.lat.toFixed(6);
     document.getElementById("longitude").value = input.analysisArea.center.lng.toFixed(6);
-    const { center, applied } = input.analysisArea;
-    if (!mapApi.applyAnalysisArea(center.lat, center.lng, applied !== false)) {
+    const { center, applied, locked } = input.analysisArea;
+    if (!mapApi.restoreAnalysisArea(center.lat, center.lng, applied !== false, locked === true)) {
       throw new Error("분석 영역을 적용할 수 없습니다.");
     }
 
@@ -863,6 +868,10 @@
 
   // 발표 예제를 적용해도 기존에 저장된 실험 결과는 지우지 않습니다.
   function loadPresentationExample() {
+    if (mapApi.isAnalysisAreaLocked()) {
+      setStatus("발표용 예제를 불러오려면 분석 영역 고정을 먼저 해제하세요.", "error");
+      return;
+    }
     if (isExperimentActive()) {
       setStatus("실험 실행 중에는 예제 시나리오를 불러올 수 없습니다.", "error");
       return;

@@ -4255,21 +4255,8 @@ body {
     display: contents;
   }
 
-  #simulation-map-mount {
-    order: 1;
-  }
-
   .simulation-summary {
-    order: 2;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .simulation-control-card {
-    order: 3;
-  }
-
-  .simulation-visual-panel {
-    order: 4;
   }
 
   .simulation-result-content,
@@ -4435,4 +4422,53 @@ body {
   .app-view .simulation-result-history-item {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Phase 8.7: shared Fleet controls, map and optional analysis. */
+.analysis-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.simulation-view > :is(.simulation-fleet-panel, .simulation-robot-state-panel, .simulation-disclosure, #simulation-map-mount) {
+  width: 100%;
+  min-width: 0;
+}
+
+.simulation-view > :is(.simulation-fleet-panel, .simulation-robot-state-panel, .simulation-disclosure) {
+  padding: var(--card-padding);
+  border: var(--card-border) solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--panel);
+}
+
+.simulation-view .simulation-robot-state-panel,
+.simulation-view .simulation-fleet-panel h2 {
+  margin-top: 0;
+}
+
+.simulation-fleet-panel h2,
+.simulation-view .simulation-robot-state-panel h3,
+.simulation-disclosure > summary {
+  font-size: var(--card-title-size);
+}
+
+.simulation-disclosure > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.simulation-disclosure[open] > summary {
+  margin-bottom: var(--card-gap);
+}
+
+.simulation-disclosure > .simulation-visual-panel {
+  padding: 0;
+  border: 0;
+}
+
+.simulation-disclosure #simulation-start {
+  margin-block: var(--card-gap);
 }

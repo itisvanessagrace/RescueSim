@@ -12,8 +12,12 @@
   const statusElement = document.getElementById("simulation-status");
   const distanceReadout = document.getElementById("simulation-distance-readout");
   const speedSelect = document.getElementById("simulation-playback-speed");
-  const fleetLaunchButton = document.getElementById("simulation-launch-fleet");
-  const fleetLaunchStatus = document.getElementById("fleet-launch-status");
+  const fleetLaunchButtons = ["simulation-launch-fleet", "simulation-start-fleet"].map(id => document.getElementById(id));
+  const fleetLaunchStatuses = ["fleet-launch-status", "simulation-fleet-launch-status"].map(id => document.getElementById(id));
+  const typeCountLabel = document.getElementById("simulation-type-counts");
+  const speedLabel = document.getElementById("simulation-speed-current");
+  const modeLabel = document.getElementById("simulation-run-mode");
+  const registeredCountLabel = document.getElementById("simulation-total-robots");
   const startFields = [
     document.getElementById("simulation-start-latitude"),
     document.getElementById("simulation-start-longitude"),
@@ -134,8 +138,10 @@
   }
 
   function setFleetLaunchStatus(message, state) {
-    fleetLaunchStatus.textContent = message;
-    fleetLaunchStatus.dataset.state = state || "";
+    fleetLaunchStatuses.forEach(status => {
+      status.textContent = message;
+      status.dataset.state = state || "";
+    });
   }
 
   // 선택 로봇의 기본 출발점과 분석 중심 목표점을 입력 폼에 채웁니다.
@@ -356,7 +362,8 @@
     document.getElementById("simulation-end").disabled =
       simulationState !== "running" && simulationState !== "paused";
     document.getElementById("simulation-reset").disabled = false;
-    fleetLaunchButton.disabled = locked || !hasRobots || !mapApi.isAnalysisAreaApplied();
+    const fleetStartDisabled = locked || !hasRobots || !mapApi.isAnalysisAreaApplied();
+    fleetLaunchButtons.forEach(button => { button.disabled = fleetStartDisabled; });
   }
 
   // 실행 도중 복사된 로봇에만 상태와 보간 위치를 갱신합니다.
@@ -598,9 +605,20 @@
       : robotApi.getAllRobots().map(function (robot) {
         return Object.assign({}, robot, { status: robot.currentStatus });
       });
-    const total = robotStates.length;
     const counts = { IDLE: 0, MOVING: 0, TURNING: 0, ARRIVED: 0, FINISHED: 0 };
-    robotStates.forEach((robot) => { counts[robot.status] += 1; });
+    robotStates.forEach(robot => { counts[robot.status] += 1; });
+    if (updateControls) {
+      const { totalRobots, robotCounts: types } = stationApi.getSummary();
+      registeredCountLabel.textContent = totalRobots.toLocaleString();
+      typeCountLabel.textContent = `A ${types.A} · B ${types.B} · C ${types.C}`;
+      modeLabel.textContent = runtime
+        ? (runtime.mode === "fleet" ? "Fleet 시험" : "단일 로봇 시험")
+        : "시험 대기";
+    }
+    const speedText = `${speedSelect.value}×`;
+    if (speedLabel.textContent !== speedText) {
+      speedLabel.textContent = speedText;
+    }
     const idle = counts.IDLE;
     const active = counts.MOVING + counts.TURNING;
     const completed = counts.ARRIVED + counts.FINISHED;
@@ -609,7 +627,6 @@
       : 0;
     const progress = getCurrentProgress();
 
-    document.getElementById("simulation-total-robots").textContent = total.toLocaleString();
     document.getElementById("simulation-participating-robots").textContent =
       participating.toLocaleString();
     document.getElementById("simulation-idle-robots").textContent = idle.toLocaleString();
@@ -1321,6 +1338,7 @@
       setStatus("재생 속도를 확인할 수 없습니다. 목록의 배율을 선택해 주세요.", "error");
       return;
     }
+    speedLabel.textContent = `${nextSpeed}×`;
     if (runtime && (simulationState === "running" || simulationState === "paused")) {
       runtime.playbackSpeed = nextSpeed;
       runtime.speedChanges.push({
@@ -1371,7 +1389,7 @@
     pickPosition("end");
   });
   document.getElementById("simulation-start").addEventListener("click", startSimulation);
-  fleetLaunchButton.addEventListener("click", startFleetSimulation);
+  fleetLaunchButtons.forEach(button => button.addEventListener("click", startFleetSimulation));
   document.getElementById("simulation-pause").addEventListener("click", pauseSimulation);
   document.getElementById("simulation-resume").addEventListener("click", resumeSimulation);
   document.getElementById("simulation-end").addEventListener("click", endSimulation);
