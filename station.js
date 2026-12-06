@@ -80,6 +80,7 @@
         <button class="button button-pick station-pick" type="button" data-action="pick">
           <span aria-hidden="true">⌖</span> 지도에서 위치 선택
         </button>
+        <button class="button button-secondary" type="button" data-action="locate" aria-label="${id} 지도에서 찾기" disabled>지도에서 Station 찾기</button>
         <div class="station-count-fields">
           <label>
             <span>Type A <small>1명 수용</small></span>
@@ -226,11 +227,6 @@
     }
 
     const position = L.latLng(latitude, longitude);
-    const distance = map.distance(position, mapApi.getAnalysisCenter());
-    if (distance > mapApi.analysisRadiusMeters + 0.01) {
-      mapApi.setStatus(`${id}: Station은 반경 200m 분석 영역 안에 있어야 합니다.`, "error");
-      return false;
-    }
 
     const counts = {};
     for (const [type, fieldName] of [
@@ -282,6 +278,7 @@
       refreshRobotMarkers();
     }
     stations.set(id, station);
+    form.querySelector('[data-action="locate"]').disabled = false;
     updateStationCard(station);
     if (!restoring) {
       updateFleetSummary();
@@ -383,21 +380,6 @@
     },
   };
 
-  // 분석 영역을 바꿀 때 기존 Station 위치가 새 원 안에 남는지 검사합니다.
-  mapApi.setAreaChangeValidator(function (latitude, longitude) {
-    const candidateCenter = L.latLng(latitude, longitude);
-    const outsideIds = [];
-    stations.forEach(function (station) {
-      if (map.distance(station.position, candidateCenter) > mapApi.analysisRadiusMeters + 0.01) {
-        outsideIds.push(station.id);
-      }
-    });
-    if (outsideIds.length > 0) {
-      return `새 분석 영역에서 ${outsideIds.join(", ")}의 위치가 벗어납니다. Station을 수정하거나 삭제한 뒤 다시 시도하세요.`;
-    }
-    return "";
-  });
-
   // Station 추가와 지도 선택 모드 종료 시 카드 버튼 표시를 동기화합니다.
   document.getElementById("add-station").addEventListener("click", function () {
     addStation();
@@ -441,6 +423,14 @@
         mapApi.cancelLocationPick();
       }
       card.remove();
+      return;
+    }
+
+    if (button.dataset.action === "locate") {
+      const station = stations.get(id);
+      mapApi.setOverlayVisibility("stations", true);
+      map.setView(station.position, Math.max(map.getZoom(), 17), { animate: false });
+      station.marker.openPopup();
       return;
     }
 

@@ -145,6 +145,10 @@
 
     motionView.hidden = viewName !== "robot-settings";
     mapApi.setCoordinatePickEnabled(viewName === "input");
+    const simulationVisible = viewName === "simulation";
+    mapApi.setOverlaySuspended("experimentInitialPositions", simulationVisible);
+    mapApi.setOverlaySuspended("robotFinalPositions", simulationVisible);
+    window.RescueSimSimulation.setMapViewVisible(simulationVisible);
     syncLayerControls();
     updateMotionResults();
     if (viewName === "simulation") {
@@ -201,6 +205,7 @@
       const visible = control.checked;
       const stationUpdated = window.RescueSimStations.setRobotTypeVisibility(type, visible);
       const resultUpdated = window.RescueSimResults.setRobotTypeVisibility(type, visible);
+      window.RescueSimSimulation.setMapRobotTypeVisibility(type, visible);
       if (!stationUpdated || !resultUpdated) {
         throw new Error(`로봇 유형을 찾을 수 없습니다: ${type}`);
       }
@@ -213,6 +218,7 @@
     control.addEventListener("change", function () {
       window.RescueSimStations.setRobotIdVisibility(control.checked);
       window.RescueSimResults.setRobotIdVisibility(control.checked);
+      window.RescueSimSimulation.setMapRobotIdVisibility(control.checked);
       document.querySelectorAll("[data-robot-id-visibility]")
         .forEach((matchingControl) => { matchingControl.checked = control.checked; });
     });

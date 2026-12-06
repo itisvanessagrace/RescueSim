@@ -40,7 +40,7 @@
 
   const markerTypes = ["A", "B", "C"];
 
-  function createPositionGroups(layer, { pane, kind, title, describe }) {
+  function createPositionGroups(layer, { pane, kind, title, describe, trackMovement = false }) {
     const groups = new Map();
     const groupById = new Map();
     const visibility = { A: true, B: true, C: true };
@@ -174,7 +174,7 @@
         const robot = group.visible[0];
         group.marker = L.marker([robot.latitude, robot.longitude], { pane, icon });
         group.marker.on("add", () => labelMarker(group));
-        group.marker.bindPopup(() => popupContent(group), { maxWidth: 280 });
+        group.marker.bindPopup(() => popupContent(group), { maxWidth: 280, autoPan: !trackMovement });
         group.marker.on("popupclose", () => { group.selectedId = null; });
       } else {
         group.marker.setIcon(icon);
@@ -197,16 +197,26 @@
         }
         byCoordinate.get(key).push(robot);
       }
+      const nextGroups = trackMovement
+        ? new Map(Array.from(byCoordinate.values(), (members) => [members[0].id, members]))
+        : byCoordinate;
       for (const [key, group] of groups) {
-        if (!byCoordinate.has(key)) {
+        if (!nextGroups.has(key)) {
           if (group.marker) {
             layer.removeLayer(group.marker);
           }
           groups.delete(key);
         }
       }
-      for (const [key, members] of byCoordinate) {
+      for (const [key, members] of nextGroups) {
         const group = groups.get(key) || {};
+        if (trackMovement && group.marker) {
+          const { latitude, longitude } = members[0];
+          const current = group.marker.getLatLng();
+          if (current.lat !== latitude || current.lng !== longitude) {
+            group.marker.setLatLng([latitude, longitude]);
+          }
+        }
         group.robots = members;
         groups.set(key, group);
         members.forEach((robot) => groupById.set(robot.id, group));

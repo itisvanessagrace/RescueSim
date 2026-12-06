@@ -3379,8 +3379,12 @@ input {
     min-height: 460px;
   }
 
-  .simulation-control-card {
-    order: -1;
+  .simulation-map-stage {
+    display: contents;
+  }
+
+  .simulation-visual-panel {
+    order: 1;
   }
 
   .simulation-canvas-wrap {
@@ -3669,6 +3673,10 @@ input {
   transform: translate(-50%, calc(-100% - 18px));
 }
 
+.robot-position-marker-live .robot-map-marker-content {
+  transform: translate(-50%, -50%);
+}
+
 .robot-position-marker-initial .robot-map-marker-content {
   transform: translate(calc(-100% - 5px), -50%);
 }
@@ -3817,4 +3825,614 @@ input {
   background: #101b20;
   color: #f1f6f6;
   font: 9px/1.25 var(--mono);
+}
+/* Phase 8.5: one frame and a shared scale for the four application views. */
+:root {
+  --content-max: 1440px;
+  --page-gutter-desktop: 24px;
+  --page-gutter-mobile: 12px;
+  --page-gutter: var(--page-gutter-desktop);
+  --card-padding: 20px;
+  --card-gap: 16px;
+  --section-gap: 24px;
+  --card-radius: 12px;
+  --card-border: 1px;
+  --page-title-size: 28px;
+  --card-title-size: 18px;
+  --body-size: 14px;
+  --caption-size: 12px;
+  --kpi-size: clamp(28px, 2.6vw, 32px);
+  --control-size: 44px;
+  --content-width: min(var(--content-max), calc(100% - 2 * var(--page-gutter)));
+  --map-height: clamp(420px, 64vh, 680px);
+}
+
+body {
+  font-size: var(--body-size);
+  line-height: 1.5;
+}
+
+.topbar {
+  padding-inline: max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+}
+
+.view-tabs,
+.app-view,
+.site-footer {
+  width: var(--content-width);
+  max-width: var(--content-max);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.view-tabs {
+  padding: 12px 0;
+  gap: 8px;
+}
+
+.view-tab {
+  min-height: var(--control-size);
+  font-size: var(--body-size);
+}
+
+.view-tab small {
+  font-size: var(--caption-size);
+}
+
+.app-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--section-gap);
+  padding: var(--section-gap) 0;
+}
+
+.app-view :is(.view-intro, .workspace, .simulation-summary, .simulation-layout, .results-kpi-grid,
+.experiment-kpi-section, .results-map-section, .motion-test-view, .analysis-dashboard) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.view-intro {
+  align-items: start;
+}
+
+:is(.view-intro, .motion-page-heading) h1 {
+  font-size: var(--page-title-size);
+  line-height: 1.25;
+}
+
+.app-view :is(.panel-heading h1, h2, h3, .summary-heading strong, .results-details > summary) {
+  font-size: var(--card-title-size);
+  line-height: 1.35;
+}
+
+.app-view :is(.view-intro > p, .motion-page-heading > p, .panel-description,
+.section-note, form label, .map-layer-controls label, .results-table-scroll table) {
+  font-size: var(--body-size);
+}
+
+.app-view :is(.eyebrow, .field-hint, .status-message, .map-result-note, .chart-status,
+.motion-help, .motion-canvas-caption, .motion-spec-status, .simulation-visual-note,
+.simulation-scope-note, .simulation-result-meta, .simulation-result-position-note,
+.results-section-heading > p, .result-motion-kpi > p, .summary-metric > small,
+.experiment-kpi-grid small, .simulation-summary small, .motion-readout dt,
+.simulation-robot-status-list li, .motion-history-item p, .simulation-result-history-item p) {
+  font-size: var(--caption-size);
+}
+
+.app-view :is(.button, .icon-button, .results-position-index button, .input-steps a) {
+  min-height: var(--control-size);
+  font-size: var(--body-size);
+}
+
+.app-view :is(input[type="text"], input[type="number"], select) {
+  min-width: 0;
+  min-height: var(--control-size);
+  height: var(--control-size);
+  border: var(--card-border) solid #405159;
+  border-radius: 8px;
+  background: #0d151a;
+  color: var(--text);
+  font-size: var(--body-size);
+}
+
+.app-view .button,
+.view-tab {
+  border-radius: 8px;
+}
+
+.app-view :is(.control-panel, .simulation-control-card, .simulation-visual-panel,
+.simulation-results-panel, .result-motion-kpi, .summary-bar, .experiment-kpi-grid article,
+.simulation-summary > div, .results-table-card, .chart-card, .motion-spec-card,
+.motion-config-panel, .motion-visual-panel, .motion-history-item, .simulation-result-history-item,
+.situation-card, .station-card, .fleet-launch-section, .scenario-file-section, .results-details > summary) {
+  min-width: 0;
+  padding: var(--card-padding);
+  border-width: var(--card-border);
+  border-radius: var(--card-radius);
+  border-color: var(--border);
+}
+
+.app-view :is(.map-panel, .input-disclosure, .map-layer-controls, .results-position-index) {
+  border-width: var(--card-border);
+  border-radius: var(--card-radius);
+}
+
+.app-view :is(.workspace, .simulation-layout, .simulation-map-stage, .simulation-summary,
+.experiment-kpi-grid, .results-kpi-grid, .results-details > .results-tables,
+.results-chart-grid, .chart-grid, .motion-chart-grid, .motion-spec-grid, .motion-test-grid,
+.simulation-result-history, .motion-history-list) {
+  gap: var(--card-gap);
+}
+
+.input-view > .workspace {
+  min-height: 0;
+  grid-template-columns: minmax(325px, 400px) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: start;
+}
+
+.control-panel {
+  overflow: visible;
+}
+
+.app-view .map-panel,
+#simulation-map-mount > .map-panel,
+#results-map-mount > .map-panel {
+  height: var(--map-height);
+  min-height: 0;
+}
+
+.map-toolbar {
+  padding-inline: var(--card-padding);
+}
+
+.map-title > div > strong {
+  font-size: var(--card-title-size);
+}
+
+.simulation-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  align-items: start;
+}
+
+.simulation-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+}
+
+.simulation-summary > div {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.simulation-summary > div :is(span, small, progress) {
+  grid-column: auto;
+}
+
+.app-view :is(.experiment-kpi-grid strong, .simulation-summary strong, .result-motion-kpi > strong) {
+  font-size: var(--kpi-size);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.simulation-summary #simulation-elapsed {
+  white-space: normal;
+}
+
+.results-view .result-motion-kpi,
+.results-view .simulation-results-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.results-section-heading,
+.motion-page-heading,
+.motion-section-heading,
+.analysis-dashboard-heading {
+  gap: var(--card-gap);
+  align-items: start;
+}
+
+.result-download-actions {
+  gap: 8px;
+}
+
+.result-download-actions .button {
+  width: auto;
+  padding-inline: 14px;
+}
+
+.experiment-kpi-grid[hidden] {
+  display: none;
+}
+
+.experiment-kpi-grid article {
+  align-content: start;
+}
+
+.experiment-kpi-grid article > span,
+.simulation-summary span {
+  font-size: var(--body-size);
+}
+
+.result-type-averages dl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.result-type-averages dl > div {
+  align-items: baseline;
+  justify-content: flex-start;
+  padding: 8px 0;
+  font-size: var(--body-size);
+}
+
+.result-type-averages dd {
+  color: var(--accent);
+}
+
+.simulation-results-panel .results-section-heading {
+  margin-bottom: 8px;
+}
+
+.simulation-result-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px var(--card-gap);
+}
+
+.simulation-result-content > p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.simulation-result-history:empty {
+  margin: 0;
+}
+
+.results-kpi-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results-kpi-grid .summary-bar {
+  grid-template-columns: repeat(var(--summary-columns, 4), minmax(0, 1fr));
+  display: grid;
+  min-height: 0;
+  gap: 12px var(--card-gap);
+}
+
+.results-kpi-grid .casualty-summary-bar,
+.results-kpi-grid .fleet-summary-bar { --summary-columns: 6; }
+.results-kpi-grid .casualty-verification-bar { --summary-columns: 5; }
+
+.results-kpi-grid .summary-heading {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0 0 8px;
+  border-bottom: var(--card-border) solid var(--border);
+}
+
+.results-kpi-grid .summary-heading :is(strong, .eyebrow) {
+  max-width: none;
+  white-space: normal;
+}
+
+.results-kpi-grid .summary-metric {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 0;
+  border: 0;
+}
+
+.results-kpi-grid .summary-metric :is(span, small) {
+  grid-column: auto;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.results-kpi-grid .summary-metric > strong {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.results-kpi-grid .summary-metric > span {
+  font-size: var(--caption-size);
+}
+
+.results-details {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.results-details > summary {
+  border: var(--card-border) solid var(--border);
+  background: var(--panel);
+}
+
+.results-details > :not(summary) {
+  margin-block-start: var(--section-gap);
+}
+
+.results-details :is(.results-tables, .results-chart-grid, #results-analysis-chart-mount,
+#results-motion-section-mount, .motion-history-list) {
+  min-width: 0;
+  padding: 0;
+}
+
+.results-details > .results-tables {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results-table-scroll {
+  overscroll-behavior-inline: contain;
+}
+
+.results-position-index button {
+  width: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.motion-page-heading,
+.motion-section-heading {
+  margin-bottom: var(--card-gap);
+}
+
+#robot-settings-mount :is(.motion-spec-section, .motion-test-section) {
+  margin: 0 0 var(--section-gap);
+}
+
+.motion-visual-panel {
+  justify-content: start;
+}
+
+.site-footer {
+  padding: var(--section-gap) 0;
+}
+
+@media (max-width: 1050px) {
+  .results-kpi-grid .summary-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 880px) {
+  :root {
+    --page-gutter: var(--page-gutter-mobile);
+  }
+
+  .input-view > .workspace,
+  .simulation-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simulation-map-stage {
+    display: contents;
+  }
+
+  .simulation-visual-panel {
+    order: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --map-height: clamp(400px, 59vh, 540px);
+  }
+
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .view-tab {
+    align-items: center;
+  }
+
+  :is(.view-intro, .motion-page-heading, .motion-section-heading, .results-section-heading) {
+    flex-direction: column;
+  }
+
+  .experiment-kpi-grid,
+  .results-kpi-grid .summary-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .simulation-layout {
+    display: contents;
+  }
+
+  #simulation-map-mount {
+    order: 1;
+  }
+
+  .simulation-summary {
+    order: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .simulation-control-card {
+    order: 3;
+  }
+
+  .simulation-visual-panel {
+    order: 4;
+  }
+
+  .simulation-result-content,
+  .result-motion-kpi,
+  .results-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-motion-kpi > strong {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .simulation-fleet-page-controls {
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  #simulation-fleet-page-status {
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+
+@media (max-width: 420px) {
+  .phase-label {
+    white-space: nowrap;
+  }
+
+  .phase-label b {
+    display: none;
+  }
+}
+
+/* Phase 8.6: keep the map unobstructed and use compact rows for saved history. */
+.map-viewport {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.map-viewport .map-hint {
+  max-width: calc(100% - 30px);
+  overflow-wrap: anywhere;
+}
+
+#map-tile-status:not([hidden]) {
+  margin: 0;
+  padding: 10px var(--card-padding);
+  background: var(--panel);
+}
+
+#current-input-summary-heading {
+  margin: 0;
+}
+
+.app-view :is(.motion-spec-card > label, .coordinate-fields label) {
+  font-size: var(--body-size);
+}
+
+.app-view :is(.motion-actions, .simulation-playback-actions, .scenario-file-actions) {
+  gap: var(--card-gap);
+}
+
+#result-trial-summary,
+#simulation-result-meta,
+#simulation-result-position-note,
+.result-history-disclosure {
+  grid-column: 1 / -1;
+}
+
+.app-view #result-trial-summary {
+  color: var(--text);
+  font-size: var(--body-size);
+}
+
+.result-history-disclosure {
+  margin-top: 6px;
+  border-top: var(--card-border) solid var(--border);
+}
+
+.result-history-disclosure > summary {
+  display: list-item;
+  min-height: var(--control-size);
+  padding-block: 10px;
+  color: var(--accent);
+  font-size: var(--body-size);
+  cursor: pointer;
+}
+
+.app-view .simulation-result-history {
+  margin: 0;
+  gap: 0;
+}
+
+.app-view .simulation-result-history-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: baseline;
+  gap: 4px var(--card-gap);
+  padding: 10px 0;
+  border: 0;
+  border-top: var(--card-border) solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.app-view .simulation-result-history-item h3 {
+  margin: 0;
+  font-size: var(--body-size);
+}
+
+.app-view .simulation-result-empty {
+  padding: 0;
+  font-size: var(--caption-size);
+}
+
+@media (max-width: 880px) {
+  .app-view .map-panel,
+  #simulation-map-mount > .map-panel,
+  #results-map-mount > .map-panel {
+    height: auto;
+  }
+
+  .map-viewport {
+    height: var(--map-height);
+    flex: none;
+  }
+
+  .map-legend {
+    position: static;
+    display: flex;
+    min-width: 0;
+    max-height: none;
+    flex-wrap: wrap;
+    gap: 8px var(--card-gap);
+    padding: 12px var(--card-padding);
+    overflow: visible;
+    border: 0;
+    border-top: var(--card-border) solid var(--border);
+    border-radius: 0;
+    background: var(--panel);
+    font-size: var(--caption-size);
+  }
+
+  .map-legend strong {
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+    font-size: var(--caption-size);
+  }
+
+  .map-legend > :is(span, label) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-view .simulation-result-history-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

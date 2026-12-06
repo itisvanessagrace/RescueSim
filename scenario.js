@@ -354,23 +354,12 @@
     return true;
   }
 
-  // 가상 주행 설정의 좌표가 저장된 분석 원에 포함되는지 확인합니다.
-  function validateTravelCoordinate(latitude, longitude, center, label) {
+  // 저장한 단일 시험 입력값은 복원하고, 분석 원 포함 여부는 실행 시 검사합니다.
+  function validateTravelCoordinate(latitude, longitude, label) {
     if (latitude === "" || longitude === "") {
       return "";
     }
-    const point = { lat: Number(latitude), lng: Number(longitude) };
-    const coordinateError = validateCoordinatePair(point, label);
-    if (coordinateError) {
-      return coordinateError;
-    }
-    const distance = mapApi.map.distance(
-      [center.lat, center.lng],
-      [point.lat, point.lng],
-    );
-    return distance > mapApi.analysisRadiusMeters + 0.01
-      ? `${label}는 분석 영역 안에 있어야 합니다.`
-      : "";
+    return validateCoordinatePair({ lat: Number(latitude), lng: Number(longitude) }, label);
   }
 
   // 파일 전체를 적용하기 전에 입력, 부상자·로봇 ID, 좌표와 수량을 검증합니다.
@@ -472,12 +461,6 @@
       if (positionError) {
         return positionError;
       }
-      if (mapApi.map.distance(
-        [area.center.lat, area.center.lng],
-        [station.position.lat, station.position.lng],
-      ) > mapApi.analysisRadiusMeters + 0.01) {
-        return `${station.id}: Station은 분석 영역 안에 있어야 합니다.`;
-      }
       if (!station.counts || typeof station.counts !== "object") {
         return `${station.id}: 로봇 대수 설정이 없습니다.`;
       }
@@ -512,12 +495,6 @@
           );
           if (robotPositionError) {
             return robotPositionError;
-          }
-          if (mapApi.map.distance(
-            [area.center.lat, area.center.lng],
-            [robot.latitude, robot.longitude],
-          ) > mapApi.analysisRadiusMeters + 0.01) {
-            return `${robot.id}: 저장된 로봇 좌표가 분석 영역 밖에 있습니다.`;
           }
         }
         if (["A", "B", "C"].some((type) =>
@@ -563,7 +540,7 @@
         [simulation.startLatitude, simulation.startLongitude, "가상 시작 위치"],
         [simulation.endLatitude, simulation.endLongitude, "가상 종료 위치"],
       ]) {
-        const travelError = validateTravelCoordinate(lat, lng, area.center, label);
+        const travelError = validateTravelCoordinate(lat, lng, label);
         if (travelError) {
           return travelError;
         }

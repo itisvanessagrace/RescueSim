@@ -30,6 +30,17 @@ const map = L.map("map", {
 const analysisMarkerPane = map.createPane("analysisMarkerPane");
 analysisMarkerPane.style.zIndex = "450";
 const mapOverlays = new Map();
+const suspendedOverlays = new Map();
+const mapContainer = map.getContainer();
+
+if ("ResizeObserver" in window) {
+  const mapResizeObserver = new ResizeObserver(function () {
+    if (mapContainer.clientWidth && mapContainer.clientHeight) {
+      map.invalidateSize({ animate: false, debounceMoveend: true });
+    }
+  });
+  mapResizeObserver.observe(mapContainer);
+}
 let coordinatePickEnabled = true;
 
 // 한 번 생성한 레이어 그룹을 등록해 탭 간 동일한 Leaflet 객체를 공유합니다.
@@ -50,6 +61,10 @@ function setOverlayVisibility(key, visible) {
   if (!layer) {
     return false;
   }
+  if (suspendedOverlays.has(key)) {
+    suspendedOverlays.set(key, Boolean(visible));
+    return true;
+  }
   if (visible && !map.hasLayer(layer)) {
     map.addLayer(layer);
   } else if (!visible && map.hasLayer(layer)) {
@@ -61,6 +76,18 @@ function setOverlayVisibility(key, visible) {
 function isOverlayVisible(key) {
   const layer = mapOverlays.get(key);
   return Boolean(layer && map.hasLayer(layer));
+}
+
+function setOverlaySuspended(key, suspended) {
+  if (suspended && !suspendedOverlays.has(key)) {
+    const visible = isOverlayVisible(key);
+    setOverlayVisibility(key, false);
+    suspendedOverlays.set(key, visible);
+  } else if (!suspended && suspendedOverlays.has(key)) {
+    const visible = suspendedOverlays.get(key);
+    suspendedOverlays.delete(key);
+    setOverlayVisibility(key, visible);
+  }
 }
 
 function getOverlayLayer(key) {
@@ -141,7 +168,7 @@ function setAreaChangeValidator(validator) {
   areaChangeValidators.push(validator);
 }
 
-// 등록된 Situation과 Station이 새 분석 영역 안에 남는지 순서대로 검사합니다.
+// 등록된 Situation이 새 분석 영역 안에 남는지 순서대로 검사합니다.
 function getAreaChangeError(latitude, longitude) {
   for (const validator of areaChangeValidators) {
     const errorMessage = validator(latitude, longitude);
@@ -307,6 +334,7 @@ window.RescueSimMap = {
   setCoordinatePickEnabled: setCoordinatePickEnabled,
   registerOverlay: registerOverlay,
   setOverlayVisibility: setOverlayVisibility,
+  setOverlaySuspended: setOverlaySuspended,
   isOverlayVisible: isOverlayVisible,
   getOverlayLayer: getOverlayLayer,
   setStatus: function (message, state) {

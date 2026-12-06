@@ -33,7 +33,7 @@
         </a>
         <div class="topbar-meta">
           <span class="environment-tag"><span></span> 학술용 시뮬레이션</span>
-          <span class="phase-label">PHASE 8.4 <b>공개 배포 전 점검</b></span>
+          <span class="phase-label">PHASE 8.6 <b>공통 디자인 시스템</b></span>
         </div>
       </header>
 
@@ -272,7 +272,7 @@
               <span class="fixed-badge">고정</span>
             </div>
             <p class="section-note">
-              Situation 구역과 Station이 분석 범위 안에 있어야 합니다.
+              Situation은 반경 200m 분석 영역 내부에 위치해야 하며, Station은 분석 영역 내부 또는 외부에 자유롭게 등록할 수 있습니다.
             </p>
           </section>
           </details>
@@ -418,9 +418,11 @@
           <p id="map-tile-status" class="status-message" data-state="error" role="status" hidden>
             배경 지도 타일을 불러오지 못했습니다. 좌표 입력과 가상 실험은 계속 사용할 수 있습니다.
           </p>
-          <div id="map" role="region" aria-label="확대 및 이동 가능한 대한민국 지도"></div>
-          <div id="map-hint" class="map-hint">
-            <span aria-hidden="true">↖</span> 지도를 클릭해 분석 중심 좌표를 선택하세요
+          <div class="map-viewport">
+            <div id="map" role="region" aria-label="확대 및 이동 가능한 대한민국 지도"></div>
+            <div id="map-hint" class="map-hint">
+              <span aria-hidden="true">↖</span> 지도를 클릭해 분석 중심 좌표를 선택하세요
+            </div>
           </div>
           <div class="map-legend" aria-label="지도 범례">
             <strong>범례</strong>
@@ -462,7 +464,9 @@
         </div>
         <div class="simulation-layout">
           <div class="simulation-map-stage">
-            <div id="simulation-map-mount"></div>
+            <div id="simulation-map-mount">
+              <p class="simulation-visual-note">Fleet 지도에는 실험에 저장되는 시작·목표 좌표 사이의 가상 위치를 표시합니다. 실제 도로 경로를 표시하거나 추적하는 기능은 아닙니다.</p>
+            </div>
             <section class="simulation-visual-panel" aria-labelledby="simulation-visual-heading">
               <div class="simulation-visual-heading">
                 <div>
@@ -489,7 +493,7 @@
                 <canvas id="simulation-canvas" role="img" aria-label="단일 또는 복수 가상 로봇의 동시 주행 경로와 상태 애니메이션"></canvas>
               </div>
               <p class="simulation-visual-note">
-                지도는 로봇의 기준 좌표와 저장된 시작·종료 위치를 표시합니다. Canvas 레인은 로봇별 독립 가상 시험의 진행도를 표시합니다.
+                Canvas는 같은 가상 시계로 진행하는 독립 운동학 시험입니다. 레인의 직선·회전 진행과 지도상의 좌표 보간은 서로 다른 표현입니다.
               </p>
               <button id="simulation-show-result-table" class="button button-secondary simulation-table-link" type="button">저장된 로봇별 결과 표 보기</button>
             </section>
@@ -580,7 +584,6 @@
           </div>
           <p>실행을 완료하거나 종료한 가상 실험 결과와 현재 입력 통계를 구분해 표시합니다. 가상 수용 능력은 실제 구조 완료 인원이 아닙니다.</p>
         </div>
-        <div id="results-kpi-mount" class="results-kpi-grid" aria-label="핵심 가상 통계"></div>
         <section class="experiment-kpi-section" aria-labelledby="experiment-kpi-heading">
           <div class="results-section-heading">
             <div>
@@ -633,8 +636,11 @@
             <p id="simulation-result-position-note" class="simulation-result-position-note">
               위치는 사용자가 지정한 가상 좌표입니다. 도로 연결성이나 실제 주행 가능성을 검증하지 않습니다.
             </p>
+            <details class="result-history-disclosure">
+              <summary>실험 이력</summary>
+              <div id="simulation-result-history" class="simulation-result-history" aria-live="polite"></div>
+            </details>
           </div>
-          <div id="simulation-result-history" class="simulation-result-history" aria-live="polite"></div>
         </section>
         <article class="result-motion-kpi" aria-label="최근 독립 주행 시험시간">
           <div><span class="eyebrow">LAST COMPLETED MOTION TEST</span><h2>독립 주행 시험시간</h2></div>
@@ -673,6 +679,9 @@
           <p id="results-robot-position-note" class="map-result-note">
             실험 실행 전에는 저장된 초기·최종 로봇 위치가 없습니다.
           </p>
+        </section>
+        <section id="results-kpi-mount" class="results-kpi-grid" aria-labelledby="current-input-summary-heading">
+          <h2 id="current-input-summary-heading" class="results-section-heading">현재 입력 통계</h2>
         </section>
         <details id="results-details" class="results-details" open>
           <summary>상세 분석 및 실행된 시험 기록</summary>
@@ -943,7 +952,7 @@
           <details>
             <summary>연구 목적 및 한계</summary>
             <p>본 프로그램은 실제 의료적 판단, 환자 분류, 긴급 구조 의사결정 또는 실제 로봇 운용을 위한 시스템이 아닙니다.</p>
-            <p>지도는 저장된 기준 위치를, Canvas는 독립 가상 시험의 진행도를 표시합니다. Results에서 시작·종료 좌표와 로봇별 기록을 확인할 수 있습니다.</p>
+            <p>지도는 Station의 기준 좌표와 Fleet 실험의 가상 위치를 표시합니다. Canvas는 같은 실험 시계로 진행하는 독립 운동학 화면입니다. Results에서 저장한 시작·종료 좌표와 로봇별 기록을 확인할 수 있습니다.</p>
           </details>
           <details>
             <summary>오픈소스 및 지도 출처</summary>
@@ -956,7 +965,7 @@
           </details>
         </section>
         <div class="footer-meta">
-          <span>RescueSim <span class="footer-divider">/</span> Phase 8.4</span>
+          <span>RescueSim <span class="footer-divider">/</span> Phase 8.6</span>
           <span>지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 기여자</a></span>
         </div>
       </footer>
