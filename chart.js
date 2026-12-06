@@ -92,12 +92,24 @@
   // 적용된 Situation·부상자·로봇 수용 통계를 다섯 개 그래프에 연결합니다.
   function updateCharts() {
     const snapshot = window.RescueSimAnalysis.getSnapshot();
-    const labels = snapshot.situations.map(function (situation) {
-      return situation.id;
-    });
-    const totals = snapshot.situations.map(function (situation) {
-      return Object.values(situation.counts).reduce((sum, count) => sum + count, 0);
-    });
+    const metrics = snapshot.situations.map(window.RescueSimAnalysis.calculateSituationMetrics);
+    const labels = metrics.map(item => item.id);
+    const totals = metrics.map(item => item.total);
+
+    for (const [id, field, label, unit, upperLimit] of [
+      ["expectation", "expectedSurvivors", "가상 기대 생존자", "명"],
+      ["survival", "averageSurvivalPercent", "평균 가상 생존확률", "%", 100],
+      ["density", "densityPerThousandSquareMeters", "가상 부상자 밀집도", "명/1,000m²"],
+    ]) {
+      const options = axisOptions(unit);
+      if (upperLimit) {
+        options.scales.y.max = upperLimit;
+      }
+      renderChart(id, `situation-${id}-chart`, "bar", {
+        labels,
+        datasets: [{ label, data: metrics.map(item => item[field]), backgroundColor: "#6be0b2" }],
+      }, options);
+    }
 
     renderChart(
       "situationTotals",

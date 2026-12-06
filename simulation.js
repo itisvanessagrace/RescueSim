@@ -12,8 +12,8 @@
   const statusElement = document.getElementById("simulation-status");
   const distanceReadout = document.getElementById("simulation-distance-readout");
   const speedSelect = document.getElementById("simulation-playback-speed");
-  const fleetLaunchButtons = ["simulation-launch-fleet", "simulation-start-fleet"].map(id => document.getElementById(id));
-  const fleetLaunchStatuses = ["fleet-launch-status", "simulation-fleet-launch-status"].map(id => document.getElementById(id));
+  const fleetStartButton = document.getElementById("simulation-start-fleet");
+  const fleetLaunchStatus = document.getElementById("simulation-fleet-launch-status");
   const typeCountLabel = document.getElementById("simulation-type-counts");
   const speedLabel = document.getElementById("simulation-speed-current");
   const modeLabel = document.getElementById("simulation-run-mode");
@@ -33,6 +33,31 @@
     uturn: "180도 U턴",
     inPlace: "제자리 회전",
   };
+  const fleetModeSelect = document.getElementById("simulation-fleet-mode");
+  const fleetModeNote = document.getElementById("simulation-fleet-mode-note");
+  const fleetPresets = new Map([
+    ["straight", { label: "동일 직선 시험", conditions: "직선 12 m" }],
+    ["curve", { label: "동일 곡선 90° 시험", conditions: "회전각 90°, 기준 반경 2 m" }],
+    ["turn90", { label: "동일 90° 방향 전환 시험", conditions: "회전각 90°, 기준 반경 2 m" }],
+    ["uturn", { label: "동일 U턴 180° 시험", conditions: "회전각 180°, 기준 반경 2 m" }],
+    ["mixed", { label: "기존 혼합 시험", conditions: "배열 순서에 따라 직선·곡선·90° 전환·U턴을 반복 배정" }],
+  ]);
+  function describeFleetMode(mode) {
+    const preset = fleetPresets.get(mode);
+    if (!preset) {
+      return null;
+    }
+    return {
+      label: preset.label,
+      conditions: mode === "straight" || mode === "mixed" ? preset.conditions
+        : `${preset.conditions} · 동일 회전 시험은 참여 제원 중 가장 큰 최소 회전반경을 모두에게 적용 (최소 2 m)`,
+    };
+  }
+
+  function renderFleetModeNote() {
+    fleetModeNote.textContent = describeFleetMode(fleetModeSelect.value).conditions;
+  }
+
   const robotStatusLabels = {
     IDLE: "대기",
     MOVING: "이동 중",
@@ -138,10 +163,8 @@
   }
 
   function setFleetLaunchStatus(message, state) {
-    fleetLaunchStatuses.forEach(status => {
-      status.textContent = message;
-      status.dataset.state = state || "";
-    });
+    fleetLaunchStatus.textContent = message;
+    fleetLaunchStatus.dataset.state = state || "";
   }
 
   // 선택 로봇의 기본 출발점과 분석 중심 목표점을 입력 폼에 채웁니다.
@@ -203,10 +226,10 @@
       return;
     }
     if (!mapApi.isAnalysisAreaApplied()) {
-      setFleetLaunchStatus("Input 탭에서 분석 영역을 적용한 뒤 전체 실험을 시작하세요.", "");
+      setFleetLaunchStatus("Input 탭에서 분석 영역을 먼저 적용하세요.", "");
     } else {
       setFleetLaunchStatus(
-        `${sourceRobots.length.toLocaleString()}대 준비됨 · 전체 실험을 시작할 수 있습니다.`,
+        `${sourceRobots.length.toLocaleString()}대 등록됨 · Simulation에서 전체 Fleet 시험을 시작할 수 있습니다.`,
         "success",
       );
     }
@@ -362,8 +385,7 @@
     document.getElementById("simulation-end").disabled =
       simulationState !== "running" && simulationState !== "paused";
     document.getElementById("simulation-reset").disabled = false;
-    const fleetStartDisabled = locked || !hasRobots || !mapApi.isAnalysisAreaApplied();
-    fleetLaunchButtons.forEach(button => { button.disabled = fleetStartDisabled; });
+    fleetStartButton.disabled = locked || !hasRobots || !mapApi.isAnalysisAreaApplied();
   }
 
   // 실행 도중 복사된 로봇에만 상태와 보간 위치를 갱신합니다.
@@ -522,10 +544,13 @@
         row.item.dataset.robotId = robot.id;
         row.identity.textContent = identity;
       }
-      if (row.currentStatus !== robot.status) {
-        row.currentStatus = robot.status;
-        row.status.className = `robot-status robot-status-${robot.status.toLowerCase()}`;
-        row.status.textContent = robotStatusLabels[robot.status] || robot.status;
+      const status = runtime?.mode === "single" && robot.id !== runtime.selectedRobotId
+        ? "NOT_PARTICIPATING" : robot.status;
+      if (row.currentStatus !== status) {
+        row.currentStatus = status;
+        row.status.className = `robot-status robot-status-${status.toLowerCase()}`;
+        row.status.textContent = status === "NOT_PARTICIPATING"
+          ? "시험 미참여" : (robotStatusLabels[status] || status);
       }
     }
     if (count === 0 || robots.length > count) {
@@ -844,7 +869,7 @@
     return { latitude: latitude, longitude: longitude };
   }
 
-  function createFleetRoutePlans(inputSnapshot) {
+  function createFleetRoutePlans(inputSnapshot, fleetMode) {
     const center = mapApi.getAnalysisCenter();
     const scenarios = ["straight", "curve", "turn90", "uturn"];
     const labels = {
@@ -853,10 +878,15 @@
       turn90: "90도 전환 경로",
       uturn: "U턴 가상 경로",
     };
+    const mixed = fleetMode === "mixed";
+    const commonTurnRadiusMeters = !mixed && fleetMode !== "straight"
+      ? inputSnapshot.robots.reduce((radius, robot) =>
+        Math.max(radius, robot.minimumTurnRadiusMeters), 2)
+      : null;
     const plans = [];
     for (let index = 0; index < inputSnapshot.robots.length; index += 1) {
       const robot = inputSnapshot.robots[index];
-      const scenario = scenarios[index % scenarios.length];
+      const scenario = mixed ? scenarios[index % scenarios.length] : fleetMode;
       const specification = {
         maxSpeedMps: robot.maxSpeedMps,
         accelerationMps2: robot.accelerationMps2,
@@ -866,9 +896,9 @@
         canRotateInPlace: robot.canRotateInPlace,
       };
       const trial = kinematics.buildTrial(specification, scenario, {
-        distanceMeters: 12 + (index % 4) * 2,
+        distanceMeters: mixed ? 12 + (index % 4) * 2 : 12,
         turnAngleDegrees: scenario === "uturn" ? 180 : 90,
-        turnRadiusMeters: Math.max(2, robot.minimumTurnRadiusMeters),
+        turnRadiusMeters: commonTurnRadiusMeters ?? Math.max(2, robot.minimumTurnRadiusMeters),
       });
       if (trial.error) {
         return { error: `${robot.id}: ${trial.error}` };
@@ -895,7 +925,7 @@
         targetPosition: makeFleetTargetPosition(center, index, inputSnapshot.robots.length),
       });
     }
-    return { plans: plans };
+    return { plans, commonTurnRadiusMeters };
   }
 
   function startFleetSimulation() {
@@ -912,7 +942,8 @@
       return;
     }
 
-    const routeResult = createFleetRoutePlans(inputSnapshot);
+    const fleetMode = fleetModeSelect.value;
+    const routeResult = createFleetRoutePlans(inputSnapshot, fleetMode);
     if (routeResult.error) {
       setFleetLaunchStatus(`가상 경로를 구성하지 못했습니다: ${routeResult.error}`, "error");
       return;
@@ -936,6 +967,8 @@
     const startDate = new Date();
     runtime = {
       mode: "fleet",
+      fleetMode: fleetMode,
+      commonTurnRadiusMeters: routeResult.commonTurnRadiusMeters,
       experimentId: `RS-${startDate.getTime()}-${experimentSequence}`,
       startedAt: startDate.toISOString(),
       startedWallTime: startDate.getTime(),
@@ -1008,6 +1041,7 @@
   }
 
   function setConfigurationLocked(locked) {
+    fleetModeSelect.disabled = locked;
     form.querySelectorAll("input, select, button").forEach(function (control) {
       if (control === robotSelect) {
         control.disabled = locked || sourceRobots.length === 0;
@@ -1208,6 +1242,10 @@
       selectedRobot: cloneValue(runtime.robot),
     };
     if (runtime.mode === "fleet") {
+      result.fleetMode = runtime.fleetMode;
+      if (runtime.commonTurnRadiusMeters !== null) {
+        result.fleetTurnRadiusMeters = runtime.commonTurnRadiusMeters;
+      }
       result.robotTrialResults = runtime.robotTrials.map(function (plan) {
         const robot = runtime.robotStateById.get(plan.robotId);
         return {
@@ -1217,6 +1255,7 @@
           scenario: plan.scenario,
           scenarioLabel: plan.scenarioLabel,
           trialDistanceMeters: plan.trialDistanceMeters,
+          virtualStartSeconds: 0,
           expectedMotionSeconds: plan.expectedMotionSeconds,
           virtualElapsedSeconds: plan.virtualElapsedSeconds,
           realExecutionSeconds: plan.realExecutionSeconds,
@@ -1389,12 +1428,14 @@
     pickPosition("end");
   });
   document.getElementById("simulation-start").addEventListener("click", startSimulation);
-  fleetLaunchButtons.forEach(button => button.addEventListener("click", startFleetSimulation));
+  fleetStartButton.addEventListener("click", startFleetSimulation);
   document.getElementById("simulation-pause").addEventListener("click", pauseSimulation);
   document.getElementById("simulation-resume").addEventListener("click", resumeSimulation);
   document.getElementById("simulation-end").addEventListener("click", endSimulation);
   document.getElementById("simulation-reset").addEventListener("click", resetSimulation);
   speedSelect.addEventListener("change", changePlaybackSpeed);
+  fleetModeSelect.addEventListener("change", renderFleetModeNote);
+  renderFleetModeNote();
 
   // Simulation 탭 전환 후 Canvas 크기와 시험 미리보기를 다시 계산합니다.
   window.addEventListener("rescue-sim-tab-changed", function (event) {
@@ -1421,6 +1462,12 @@
 
   window.RescueSimSimulation = {
     start: startSimulation,
+    describeFleetMode,
+    getFleetMode: () => fleetModeSelect.value,
+    setFleetMode: function (mode) {
+      fleetModeSelect.value = mode;
+      renderFleetModeNote();
+    },
     startFleetExperiment: startFleetSimulation,
     pause: pauseSimulation,
     resume: resumeSimulation,

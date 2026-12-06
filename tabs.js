@@ -10,7 +10,6 @@
   const robotSettingsView = document.getElementById("robot-settings-view");
   const motionView = document.getElementById("motion-test-view");
   const motionResultsSection = motionView.querySelector(".motion-results-section");
-  const analysisDashboard = document.querySelector(".analysis-dashboard");
   const summaryBars = Array.from(document.querySelectorAll(".summary-bar"));
   const tabs = Array.from(document.querySelectorAll(".view-tab"));
   const views = {
@@ -64,9 +63,10 @@
 
   // 기존 DOM 노드를 이동해 Leaflet·Chart.js 인스턴스와 입력 상태를 보존합니다.
   summaryBars.forEach(function (bar) {
-    document.getElementById("results-kpi-mount").appendChild(bar);
+    const mount = bar.matches(".fleet-summary-bar, .resource-summary-bar")
+      ? "current-resource-mount" : "results-kpi-mount";
+    document.getElementById(mount).appendChild(bar);
   });
-  document.getElementById("results-analysis-chart-mount").appendChild(analysisDashboard);
   document.getElementById("robot-settings-mount").appendChild(motionView);
   document.getElementById("results-motion-section-mount").appendChild(motionResultsSection);
 
@@ -118,6 +118,16 @@
     });
   }
 
+  // 첫 화면의 헤더와 입력 소개가 차지하는 높이를 제외합니다.
+  function sizeInputMap() {
+    if (!inputView.hidden) {
+      const top = mapHome.getBoundingClientRect().top + window.scrollY;
+      mapHome.style.setProperty("--input-workspace-top", `${Math.ceil(top)}px`);
+    }
+  }
+
+  window.addEventListener("resize", sizeInputMap);
+
   // 탭 전환 때 공유 지도를 한 위치에만 표시하고 크기와 입력 모드를 갱신합니다.
   function setView(viewName) {
     const selectedView = views[viewName];
@@ -161,6 +171,7 @@
     }));
 
     window.requestAnimationFrame(function () {
+      sizeInputMap();
       if (viewName !== "robot-settings") {
         mapApi.map.invalidateSize();
       }

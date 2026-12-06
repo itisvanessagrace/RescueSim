@@ -33,7 +33,7 @@
         </a>
         <div class="topbar-meta">
           <span class="environment-tag"><span></span> 학술용 시뮬레이션</span>
-          <span class="phase-label">PHASE 8.7 <b>분석 영역 고정 · Fleet</b></span>
+          <span class="phase-label">PHASE 8.9 <b>Situation 통계 · 로봇 자원</b></span>
         </div>
       </header>
 
@@ -143,17 +143,17 @@
         <div class="summary-metric summary-type-a">
           <span>Type A</span>
           <strong id="total-type-a">0</strong>
-          <small>대</small>
+          <small id="nominal-type-a">대 · 수용 0명</small>
         </div>
         <div class="summary-metric summary-type-b">
           <span>Type B</span>
           <strong id="total-type-b">0</strong>
-          <small>대</small>
+          <small id="nominal-type-b">대 · 수용 0명</small>
         </div>
         <div class="summary-metric summary-type-c">
           <span>Type C</span>
           <strong id="total-type-c">0</strong>
-          <small>대</small>
+          <small id="nominal-type-c">대 · 수용 0명</small>
         </div>
         <div class="summary-metric summary-robot-total">
           <span>전체 로봇</span>
@@ -173,9 +173,7 @@
           <strong>전체 자원 분석</strong>
         </div>
         <div class="summary-metric">
-          <span>Situation</span>
-          <strong id="total-situations">0</strong>
-          <small>곳</small>
+          <span>수용 필요 인원</span><strong id="current-needs-total">0</strong><small>명</small>
         </div>
         <div class="summary-metric">
           <span>1회 최대 수용</span>
@@ -184,13 +182,16 @@
         </div>
         <div class="summary-metric">
           <span>수용 능력 비율</span>
-          <strong id="capacity-ratio">0.0%</strong>
+          <strong id="capacity-ratio">계산 불가</strong>
           <small>가상</small>
         </div>
         <div class="summary-metric">
           <span>수용 부족</span>
           <strong id="capacity-deficit">0</strong>
           <small>명</small>
+        </div>
+        <div class="summary-metric">
+          <span>수용 초과</span><strong id="capacity-surplus">0</strong><small>명</small>
         </div>
       </section>
 
@@ -358,25 +359,9 @@
           </section>
           </details>
 
-          <section class="fleet-launch-section" aria-labelledby="fleet-launch-heading">
-            <div class="section-title">
-              <span class="step-number">06</span>
-              <h2 id="fleet-launch-heading">복수 로봇 통합 실험</h2>
-            </div>
-            <p class="section-note">
-              Station에 설정한 로봇이 유형별 제원으로 독립 가상 시험을 동시에 실행합니다.
-            </p>
-            <button id="simulation-launch-fleet" class="button button-primary" type="button" aria-describedby="fleet-launch-status">
-              입력 확인 및 전체 실험 시작
-            </button>
-            <p id="fleet-launch-status" class="status-message" role="status" aria-live="polite">
-              분석 영역을 적용하고 Station 및 로봇을 추가한 뒤 시작하세요.
-            </p>
-          </section>
-
           <section class="scenario-file-section" aria-labelledby="scenario-file-heading">
             <div class="section-title">
-              <span class="step-number">07</span>
+              <span class="step-number">06</span>
               <h2 id="scenario-file-heading">시나리오 파일 및 데이터 관리</h2>
             </div>
             <div class="scenario-file-actions">
@@ -385,12 +370,12 @@
               <button id="scenario-load-demo" class="button button-secondary scenario-demo-button" type="button">발표용 예제 불러오기</button>
               <input id="scenario-file" type="file" accept=".json,application/json" hidden />
             </div>
+            <p class="section-note">JSON 백업은 현재 입력, 로봇 제원과 시험 이력을 파일로 저장합니다. JSON 복원은 백업 파일의 입력과 포함된 시험 이력으로 현재 작업공간을 교체합니다.</p>
             <p id="scenario-delete-note" class="section-note">삭제 전에 필요한 입력과 이력을 JSON으로 백업하세요.</p>
             <button id="scenario-delete-local" class="button button-secondary scenario-delete-local" type="button" aria-describedby="scenario-delete-note">RescueSim 로컬 데이터 전체 삭제</button>
             <p id="scenario-file-status" class="status-message" role="status" aria-live="polite">
-              현재 입력값, 가상 객체 ID·좌표, 제원과 실험 이력을 JSON으로 저장하거나 불러올 수 있습니다.
+              입력 변경 사항은 이 브라우저에 자동 저장됩니다.
             </p>
-            <p class="section-note">불러오기는 현재 입력 설정을 교체합니다. 이전에 저장된 실험 결과는 별도 스냅샷으로 유지됩니다.</p>
           </section>
 
           <div class="panel-spacer"></div>
@@ -456,6 +441,17 @@
         </div>
         <section class="simulation-fleet-panel" aria-labelledby="simulation-fleet-heading">
           <h2 id="simulation-fleet-heading">전체 Fleet 시험</h2>
+          <div class="simulation-playback-settings simulation-fleet-mode-settings">
+            <label for="simulation-fleet-mode">Fleet 시험 모드</label>
+            <select id="simulation-fleet-mode" aria-describedby="simulation-fleet-mode-note">
+              <option value="straight" selected>동일 직선 시험</option>
+              <option value="curve">동일 곡선 90° 시험</option>
+              <option value="turn90">동일 90° 방향 전환 시험</option>
+              <option value="uturn">동일 U턴 180° 시험</option>
+              <option value="mixed">기존 혼합 시험</option>
+            </select>
+          </div>
+          <p id="simulation-fleet-mode-note" class="field-hint"></p>
           <div class="simulation-playback-settings">
             <label for="simulation-playback-speed">재생 속도</label>
             <select id="simulation-playback-speed" name="playbackSpeed">
@@ -467,7 +463,7 @@
             </select>
           </div>
           <div class="simulation-playback-actions">
-            <button id="simulation-start-fleet" class="button button-primary" type="button">전체 Fleet 시험 시작</button>
+            <button id="simulation-start-fleet" class="button button-primary" type="button" aria-describedby="simulation-fleet-launch-status">전체 Fleet 시험 시작</button>
             <button id="simulation-pause" class="button button-secondary" type="button" disabled>일시정지</button>
             <button id="simulation-resume" class="button button-secondary" type="button" disabled>재개</button>
             <button id="simulation-end" class="button button-secondary" type="button" disabled>종료</button>
@@ -476,7 +472,7 @@
           <p id="simulation-status" class="status-message" role="status" aria-live="polite">
             분석 영역을 적용하고 Station에 로봇을 등록하세요.
           </p>
-          <p id="simulation-fleet-launch-status" class="field-hint"></p>
+          <p id="simulation-fleet-launch-status" class="field-hint" role="status"></p>
         </section>
         <div class="simulation-summary" aria-label="실시간 가상 실험 통계">
           <div><span>가상 실험 경과</span><strong id="simulation-elapsed">0.00 s</strong><small id="simulation-real-elapsed">실제 0.00 s</small><small id="simulation-run-mode">시험 대기</small></div>
@@ -494,7 +490,7 @@
           </div>
         </div>
         <div id="simulation-map-mount">
-          <p class="simulation-visual-note">Fleet 지도에는 실험에 저장되는 시작·목표 좌표 사이의 가상 위치를 표시합니다. 실제 도로 경로를 표시하거나 추적하는 기능은 아닙니다.</p>
+          <p class="simulation-visual-note">Fleet 지도는 가상 시작·목표 좌표 사이를 보간합니다. 지도상 거리와 독립 운동학 시험 거리는 서로 다르며, 지도상의 움직임은 물리적 주행속력을 나타내지 않습니다.</p>
         </div>
         <section class="simulation-robot-state-panel" aria-labelledby="simulation-robot-state-heading">
           <h3 id="simulation-robot-state-heading">전체 로봇 진행 현황</h3>
@@ -591,15 +587,91 @@
           </div>
           <p>실행을 완료하거나 종료한 가상 실험 결과와 현재 입력 통계를 구분해 표시합니다. 가상 수용 능력은 실제 구조 완료 인원이 아닙니다.</p>
         </div>
+        <section id="results-kpi-mount" class="results-kpi-grid" aria-labelledby="current-input-summary-heading">
+          <h2 id="current-input-summary-heading">전체 가상 재난 통계</h2>
+          <div class="experiment-kpi-grid">
+            <article><span>Situation</span><strong id="total-situations">0</strong><small>곳</small></article>
+            <article><span>가상 기대 생존자 수</span><strong id="current-expected-survivors">0.00명</strong></article>
+            <article><span>평균 가상 생존확률</span><strong id="current-average-survival">계산 불가</strong></article>
+          </div>
+        </section>
+        <article class="chart-card">
+          <h3>전체 가상 부상자 구성</h3>
+          <div class="chart-canvas-wrap"><canvas id="casualty-composition-chart" role="img" aria-label="전체 5분류 원형 그래프"></canvas></div>
+        </article>
+        <section class="results-tables" aria-labelledby="current-situation-heading">
+          <article class="results-table-card">
+            <h2 id="current-situation-heading">Situation별 분석</h2>
+            <p class="map-result-note">현재 입력과 사용자 지정 확률 기준입니다. White는 상태 미확인 분류이며 확률은 가정값입니다.</p>
+            <div class="results-table-scroll" role="region" tabindex="0" aria-labelledby="current-situation-heading">
+              <table>
+                <thead><tr><th>Situation / 지도</th><th>전체</th><th>Red</th><th>Yellow</th><th>Green</th><th>Black</th><th>White</th><th>기대 생존자 (명)</th><th>평균 가상 생존확률</th><th>명 / 1,000m²</th></tr></thead>
+                <tbody id="current-situation-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+        <section class="analysis-dashboard" aria-labelledby="analysis-heading">
+          <div class="analysis-dashboard-heading">
+            <div>
+              <p class="eyebrow">VIRTUAL EXPERIMENT ANALYSIS</p>
+              <h2 id="analysis-heading">Situation별 비교 그래프</h2>
+            </div>
+          </div>
+          <p id="chart-status" class="chart-status" role="status" aria-live="polite"></p>
+          <div class="chart-grid">
+            <article class="chart-card">
+              <h3>Situation별 전체 부상자</h3>
+              <div class="chart-canvas-wrap"><canvas id="situation-total-chart" role="img" aria-label="Situation별 전체 부상자 수 막대그래프"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <h3>Situation별 색상 구성</h3>
+              <div class="chart-canvas-wrap"><canvas id="situation-composition-chart" role="img" aria-label="Situation별 Red, Yellow, Green, Black, White 구성 누적 막대그래프"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <h3>Situation별 가상 기대 생존자 수</h3>
+              <div class="chart-canvas-wrap"><canvas id="situation-expectation-chart" role="img" aria-label="Situation별 가상 기대 생존자 수 막대그래프"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <h3>Situation별 평균 가상 생존확률</h3>
+              <div class="chart-canvas-wrap"><canvas id="situation-survival-chart" role="img" aria-label="Situation별 평균 가상 생존확률 막대그래프"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <h3>Situation별 밀집도</h3>
+              <div class="chart-canvas-wrap"><canvas id="situation-density-chart" role="img" aria-label="Situation별 밀집도 막대그래프"></canvas></div>
+            </article>
+          </div>
+        </section>
+        <section id="current-resource-mount" class="results-kpi-grid" aria-labelledby="current-resource-heading">
+          <h2 id="current-resource-heading">로봇 자원 분석</h2>
+          <p class="map-result-note">대당 명목 수용 능력은 A 1명, B 2명, C 4명입니다. 초과 수용 능력은 수용 가능한 인원수 단위이며, 시험 미참여 로봇은 대수로 집계합니다.</p>
+        </section>
+        <section class="results-tables" aria-labelledby="current-station-heading">
+          <article class="results-table-card">
+            <h3 id="current-station-heading">현재 Station별 보유 현황</h3>
+            <div class="results-table-scroll" role="region" tabindex="0" aria-labelledby="current-station-heading">
+              <table>
+                <thead><tr><th>Station</th><th>Type A</th><th>Type B</th><th>Type C</th><th>전체 대수</th><th>명목 수용 (명)</th></tr></thead>
+                <tbody id="current-station-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+        <div class="chart-grid">
+          <article class="chart-card">
+            <h3>로봇 유형별 보유 현황</h3>
+            <div class="chart-canvas-wrap"><canvas id="robot-type-chart" role="img" aria-label="Type A, B, C 로봇 대수 막대그래프"></canvas></div>
+          </article>
+          <article class="chart-card chart-card-wide">
+            <h3>부상자와 가상 1회 최대 수용 능력</h3>
+            <div class="chart-canvas-wrap"><canvas id="capacity-comparison-chart" role="img" aria-label="전체 부상자 수와 로봇 가상 1회 최대 수용 능력 비교 그래프"></canvas></div>
+          </article>
+        </div>
         <section class="experiment-kpi-section" aria-labelledby="experiment-kpi-heading">
           <div class="results-section-heading">
             <div>
               <p class="eyebrow">SAVED EXPERIMENT SNAPSHOT</p>
-              <h2 id="experiment-kpi-heading">최근 가상 실험 핵심 결과</h2>
-            </div>
-            <div class="result-download-actions">
-              <button id="download-results-csv" class="button button-secondary" type="button" disabled>CSV 다운로드</button>
-              <button id="download-results-json" class="button button-secondary" type="button" disabled>JSON 다운로드</button>
+              <h2 id="experiment-kpi-heading">운동학 실험 결과</h2>
             </div>
           </div>
           <p id="experiment-kpi-empty" class="simulation-result-empty">실험을 실행하지 않아 저장된 결과가 없습니다.</p>
@@ -609,6 +681,7 @@
             <article><span>상태 미확인</span><strong id="phase7-unknown-count">—</strong><small>White · Unknown</small></article>
             <article><span>실험 시점 보유 로봇</span><strong id="phase7-robot-total">—</strong><small>Station 전체</small></article>
             <article><span>실험 참여 로봇</span><strong id="result-robot-count">—</strong><small id="result-trial-type">—</small></article>
+            <article><span>미참여 보유 로봇</span><strong id="result-nonparticipating">—</strong><small>실험 시작 시점</small></article>
             <article><span>완료 로봇</span><strong id="phase7-robot-completed">—</strong><small id="result-completed-robots">완료율 —</small></article>
             <article><span>가상 1회 최대 수용 능력</span><strong id="phase7-capacity">—</strong><small id="result-capacity-ratio">부상자 대비 —</small></article>
             <article><span>가상 수용 능력 부족</span><strong id="phase7-capacity-deficit">—</strong><small>1회 수용 기준</small></article>
@@ -637,6 +710,7 @@
           </p>
           <div id="simulation-result-content" class="simulation-result-content" hidden>
             <p id="result-trial-summary" class="simulation-result-meta"></p>
+            <p id="result-fleet-specifications" class="simulation-result-meta" hidden></p>
             <p id="result-classification-counts" class="simulation-result-meta"></p>
             <p id="result-classification-rates" class="simulation-result-meta"></p>
             <p id="simulation-result-meta" class="simulation-result-meta"></p>
@@ -654,42 +728,6 @@
           <strong id="results-motion-time">결과 없음</strong>
           <p id="results-motion-label">완료된 시험 기록이 없습니다.</p>
         </article>
-        <section class="results-map-section" aria-labelledby="results-map-heading">
-          <div class="results-section-heading">
-            <div>
-              <p class="eyebrow">VIRTUAL MAP OVERVIEW</p>
-              <h2 id="results-map-heading">결과 지도</h2>
-            </div>
-            <p>최근 실험의 시작·종료 좌표를 켜서 비교하세요.</p>
-          </div>
-          <div class="map-layer-controls" aria-label="지도 레이어 표시 설정">
-            <label><input type="checkbox" data-map-layer="analysis" checked /> 200m 분석 영역</label>
-            <label><input type="checkbox" data-map-layer="situations" checked /> Situation</label>
-            <label><input type="checkbox" data-map-layer="stations" checked /> Station</label>
-            <label><input type="checkbox" data-casualty-filter="red" checked /> <i class="legend-casualty legend-red"></i> Red</label>
-            <label><input type="checkbox" data-casualty-filter="yellow" checked /> <i class="legend-casualty legend-yellow"></i> Yellow</label>
-            <label><input type="checkbox" data-casualty-filter="green" checked /> <i class="legend-casualty legend-green"></i> Green</label>
-            <label><input type="checkbox" data-casualty-filter="black" checked /> <i class="legend-casualty legend-black"></i> Black</label>
-            <label><input type="checkbox" data-casualty-filter="white" checked /> <i class="legend-casualty legend-white"></i> White</label>
-            <label><input type="checkbox" data-robot-type-filter="A" checked /> <i class="legend-robot legend-robot-a"></i> Type A</label>
-            <label><input type="checkbox" data-robot-type-filter="B" checked /> <i class="legend-robot legend-robot-b"></i> Type B</label>
-            <label><input type="checkbox" data-robot-type-filter="C" checked /> <i class="legend-robot legend-robot-c"></i> Type C</label>
-            <label><input type="checkbox" data-robot-id-visibility checked /> 로봇 ID</label>
-            <label><input type="checkbox" data-casualty-id-visibility /> 부상자 ID</label>
-            <label class="layer-disabled"><input type="checkbox" data-map-layer="experimentInitialPositions" disabled /> <i class="position-key position-key-initial" aria-hidden="true"></i> 실험 시작</label>
-            <label class="layer-disabled"><input type="checkbox" data-map-layer="robotFinalPositions" disabled /> <i class="position-key position-key-final" aria-hidden="true"></i> 실험 종료</label>
-          </div>
-          <div id="results-map-mount" class="results-map-stage"></div>
-          <div id="results-position-index" class="results-position-index" aria-live="polite">
-            <p>저장된 실험 위치가 없습니다.</p>
-          </div>
-          <p id="results-robot-position-note" class="map-result-note">
-            실험 실행 전에는 저장된 초기·최종 로봇 위치가 없습니다.
-          </p>
-        </section>
-        <section id="results-kpi-mount" class="results-kpi-grid" aria-labelledby="current-input-summary-heading">
-          <h2 id="current-input-summary-heading" class="results-section-heading">현재 입력 통계</h2>
-        </section>
         <details id="results-details" class="results-details" open>
           <summary>상세 분석 및 실행된 시험 기록</summary>
           <section class="results-tables" aria-label="실험 상세 표">
@@ -697,8 +735,8 @@
               <h3 id="robot-result-table-heading" tabindex="-1">로봇별 실험 결과</h3>
               <div class="results-table-scroll" role="region" tabindex="0" aria-labelledby="robot-result-table-heading">
                 <table aria-labelledby="robot-result-table-heading">
-                  <thead><tr><th>로봇 ID</th><th>유형</th><th>Station</th><th>수용</th><th>가상 시험</th><th>시험 거리</th><th>예상 시간</th><th>가상 경과</th><th>실제 시험 시간</th><th>최종 상태</th></tr></thead>
-                  <tbody id="results-robot-table-body"><tr><td colspan="10">실험 결과 없음</td></tr></tbody>
+                  <thead><tr><th>로봇 ID</th><th>유형</th><th>Station</th><th>수용</th><th>가상 시험</th><th>운동학 시험 거리</th><th>가상 출발</th><th>예상 시간</th><th>가상 완료</th><th>가상 경과</th><th>실제 시험 시간</th><th>최종 상태</th></tr></thead>
+                  <tbody id="results-robot-table-body"><tr><td colspan="12">실험 결과 없음</td></tr></tbody>
                 </table>
               </div>
             </article>
@@ -731,50 +769,53 @@
             <article class="chart-card"><h3>실험 당시 인원과 1회 최대 수용 능력</h3><div class="chart-canvas-wrap"><canvas id="result-capacity-chart" role="img" aria-label="실험 당시 전체 가상 사상자와 가상 1회 최대 수용 능력 비교"></canvas></div></article>
             <article class="chart-card"><h3>실험 시점 Station별 로봇 구성</h3><div class="chart-canvas-wrap"><canvas id="result-station-robots-chart" role="img" aria-label="실험 시작 시점 Station별 Type A, B, C 로봇 구성 누적 막대그래프"></canvas></div></article>
             <article class="chart-card"><h3>실험 중 로봇 완료 추이</h3><div class="chart-canvas-wrap"><canvas id="result-completion-chart" role="img" aria-label="실험 가상시간에 따른 완료 로봇 수"></canvas></div></article>
-            <article class="chart-card chart-card-wide"><h3>실험 중 가상 속도</h3><div class="chart-canvas-wrap"><canvas id="result-velocity-chart" role="img" aria-label="저장된 가상 실험 중 선택 로봇 또는 참여 로봇 평균 속도 변화"></canvas></div></article>
+            <article class="chart-card chart-card-wide"><h3>실험 중 가상 운동학 속력</h3><div class="chart-canvas-wrap"><canvas id="result-velocity-chart" role="img" aria-label="저장된 가상 실험 중 선택 로봇 또는 참여 로봇 평균 속도 변화"></canvas></div></article>
           </section>
-          <div id="results-analysis-chart-mount"></div>
           <div id="results-motion-section-mount"></div>
           <div id="results-motion-history" class="motion-history-list" aria-live="polite">
             완료된 시험 기록이 없습니다.
           </div>
         </details>
+        <section class="results-map-section" aria-labelledby="results-map-heading">
+          <div class="results-section-heading">
+            <div>
+              <p class="eyebrow">VIRTUAL MAP OVERVIEW</p>
+              <h2 id="results-map-heading" tabindex="-1">결과 지도</h2>
+            </div>
+            <div class="result-download-actions">
+              <button id="download-results-csv" class="button button-secondary" type="button" disabled>CSV 다운로드</button>
+              <button id="download-results-json" class="button button-secondary" type="button" disabled>JSON 다운로드</button>
+            </div>
+          </div>
+          <div class="map-layer-controls" aria-label="지도 레이어 표시 설정">
+            <label><input type="checkbox" data-map-layer="analysis" checked /> 200m 분석 영역</label>
+            <label><input type="checkbox" data-map-layer="situations" checked /> Situation</label>
+            <label><input type="checkbox" data-map-layer="stations" checked /> Station</label>
+            <label><input type="checkbox" data-casualty-filter="red" checked /> <i class="legend-casualty legend-red"></i> Red</label>
+            <label><input type="checkbox" data-casualty-filter="yellow" checked /> <i class="legend-casualty legend-yellow"></i> Yellow</label>
+            <label><input type="checkbox" data-casualty-filter="green" checked /> <i class="legend-casualty legend-green"></i> Green</label>
+            <label><input type="checkbox" data-casualty-filter="black" checked /> <i class="legend-casualty legend-black"></i> Black</label>
+            <label><input type="checkbox" data-casualty-filter="white" checked /> <i class="legend-casualty legend-white"></i> White</label>
+            <label><input type="checkbox" data-robot-type-filter="A" checked /> <i class="legend-robot legend-robot-a"></i> Type A</label>
+            <label><input type="checkbox" data-robot-type-filter="B" checked /> <i class="legend-robot legend-robot-b"></i> Type B</label>
+            <label><input type="checkbox" data-robot-type-filter="C" checked /> <i class="legend-robot legend-robot-c"></i> Type C</label>
+            <label><input type="checkbox" data-robot-id-visibility checked /> 로봇 ID</label>
+            <label><input type="checkbox" data-casualty-id-visibility /> 부상자 ID</label>
+            <label class="layer-disabled"><input type="checkbox" data-map-layer="experimentInitialPositions" disabled /> <i class="position-key position-key-initial" aria-hidden="true"></i> 실험 시작</label>
+            <label class="layer-disabled"><input type="checkbox" data-map-layer="robotFinalPositions" disabled /> <i class="position-key position-key-final" aria-hidden="true"></i> 실험 종료</label>
+          </div>
+          <div id="results-map-mount" class="results-map-stage"></div>
+          <div id="results-position-index" class="results-position-index" aria-live="polite">
+            <p>저장된 실험 위치가 없습니다.</p>
+          </div>
+          <p id="results-robot-position-note" class="map-result-note">
+            실험 실행 전에는 저장된 초기·최종 로봇 위치가 없습니다.
+          </p>
+        </section>
       </section>
 
       <section id="robot-settings-view" class="app-view robot-settings-view" aria-label="Robot Settings 로봇 설정" hidden>
         <div id="robot-settings-mount"></div>
-      </section>
-      <section class="analysis-dashboard" aria-labelledby="analysis-heading">
-        <div class="analysis-dashboard-heading">
-          <div>
-            <p class="eyebrow">VIRTUAL EXPERIMENT ANALYSIS</p>
-            <h2 id="analysis-heading">현재 입력 통계 그래프</h2>
-          </div>
-          <p>현재 Input 설정 기준입니다. 수용 능력은 가상 1회 최대치이며 실제 후송 완료 인원이 아닙니다.</p>
-        </div>
-        <p id="chart-status" class="chart-status" role="status" aria-live="polite"></p>
-        <div class="chart-grid">
-          <article class="chart-card">
-            <h3>Situation별 전체 부상자</h3>
-            <div class="chart-canvas-wrap"><canvas id="situation-total-chart" role="img" aria-label="Situation별 전체 부상자 수 막대그래프"></canvas></div>
-          </article>
-          <article class="chart-card">
-            <h3>Situation별 색상 구성</h3>
-            <div class="chart-canvas-wrap"><canvas id="situation-composition-chart" role="img" aria-label="Situation별 Red, Yellow, Green, Black, White 구성 누적 막대그래프"></canvas></div>
-          </article>
-          <article class="chart-card">
-            <h3>전체 색상별 구성</h3>
-            <div class="chart-canvas-wrap"><canvas id="casualty-composition-chart" role="img" aria-label="전체 Red, Yellow, Green, Black, White 구성 원형그래프"></canvas></div>
-          </article>
-          <article class="chart-card">
-            <h3>로봇 유형별 보유 현황</h3>
-            <div class="chart-canvas-wrap"><canvas id="robot-type-chart" role="img" aria-label="Type A, B, C 로봇 대수 막대그래프"></canvas></div>
-          </article>
-          <article class="chart-card chart-card-wide">
-            <h3>부상자와 가상 1회 최대 수용 능력</h3>
-            <div class="chart-canvas-wrap"><canvas id="capacity-comparison-chart" role="img" aria-label="전체 부상자 수와 로봇 가상 1회 최대 수용 능력 비교 그래프"></canvas></div>
-          </article>
-        </div>
       </section>
 
       <section id="motion-test-view" class="motion-test-view" aria-label="가상 로봇 주행 시험" hidden>
@@ -972,7 +1013,7 @@
           </details>
         </section>
         <div class="footer-meta">
-          <span>RescueSim <span class="footer-divider">/</span> Phase 8.7</span>
+          <span>RescueSim <span class="footer-divider">/</span> Phase 8.9</span>
           <span>지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 기여자</a></span>
         </div>
       </footer>

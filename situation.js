@@ -245,16 +245,30 @@ function createCasualtyLayers(situation) {
 // Situation의 반경 원과 번호를 그린 뒤 안정적인 부상자 레코드로 마커를 만듭니다.
 function createSituationLayers(situation) {
   const situationLayers = L.layerGroup();
-  const total = situation.casualties.length;
-  const perSquareMeter = total / SITUATION_AREA_SQUARE_METERS;
-  const perThousandSquareMeters = perSquareMeter * 1000;
-  const situationPopup = `
-    <strong>${situation.id}</strong><br>
-    반경: ${SITUATION_RADIUS_METERS}m<br>
-    가상 부상자: ${total.toLocaleString()}명<br>
-    밀집도: ${perSquareMeter.toFixed(6)}명/m²<br>
-    밀집도: ${perThousandSquareMeters.toFixed(2)}명/1,000m²
-  `;
+  function situationPopup() {
+    const analysis = window.RescueSimAnalysis;
+    const metrics = analysis.calculateSituationMetrics({ id: situation.id, counts: getCasualtyCounts(situation) });
+    const content = document.createElement("div");
+    content.dataset.situationStats = situation.id;
+    const heading = document.createElement("strong");
+    heading.textContent = situation.id;
+    content.append(heading);
+    const lines = [
+      `반경 ${SITUATION_RADIUS_METERS} m · 가상 부상자 ${metrics.total}명`,
+      ...CASUALTY_TYPES.map(({ key, label }) =>
+        `${label} ${metrics.counts[key]}명 (${(metrics.composition[key] * 100).toFixed(1)}%)`),
+      `가상 기대 생존자 ${metrics.expectedSurvivors.toFixed(2)}명`,
+      `평균 가상 생존확률 ${analysis.formatSurvivalRate(metrics.averageSurvivalPercent)}`,
+      `밀집도 ${metrics.densityPerThousandSquareMeters.toFixed(2)}명/1,000m²`,
+      "White는 상태 미확인입니다. 확률은 사용자 지정 가정값입니다.",
+    ];
+    for (const line of lines) {
+      const row = document.createElement("div");
+      row.textContent = line;
+      content.append(row);
+    }
+    return content;
+  }
 
   L.circle(situation.center, {
     radius: SITUATION_RADIUS_METERS,
@@ -267,7 +281,7 @@ function createSituationLayers(situation) {
     .bindPopup(situationPopup)
     .addTo(situationLayers);
 
-  L.marker(situation.center, {
+  const marker = L.marker(situation.center, {
     pane: "situationLabelPane",
     icon: L.divIcon({
       className: "situation-number-icon",
@@ -284,6 +298,7 @@ function createSituationLayers(situation) {
   situationOverlay.addLayer(situationLayers);
   return {
     situation: situationLayers,
+    marker,
     casualties: createCasualtyLayers(situation),
   };
 }
@@ -362,6 +377,17 @@ function updateOverallStatistics() {
 // 통계 분석 모듈이 적용된 Situation을 읽고 초기화할 수 있도록 API를 제공합니다.
 window.RescueSimSituations = {
   radiusMeters: SITUATION_RADIUS_METERS,
+  focusOnMap: function (id) {
+    const situation = situations.get(id);
+    if (!situation) {
+      return false;
+    }
+    window.RescueSimMap.setOverlayVisibility("situations", true);
+    document.querySelectorAll('[data-map-layer="situations"]').forEach(control => { control.checked = true; });
+    situationMap.setView(situation.center, Math.max(17, situationMap.getZoom()), { animate: false });
+    situation.layers.marker.openPopup();
+    return true;
+  },
   casualtyTypes: CASUALTY_TYPES.map((type) => Object.assign({}, type)),
   setTypeVisibility: function (typeKey, visible) {
     if (!Object.prototype.hasOwnProperty.call(casualtyTypeVisibility, typeKey)) {
@@ -692,4 +718,10 @@ situationList.addEventListener("submit", function (event) {
   }
   event.preventDefault();
   applySituation(event.target);
+});
+
+window.addEventListener("rescue-sim-analysis-updated", function () {
+  if (activePopup?.getElement()?.querySelector("[data-situation-stats]")) {
+    activePopup.update();
+  }
 });

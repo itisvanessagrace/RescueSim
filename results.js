@@ -140,6 +140,8 @@
       `${(totals.white || 0).toLocaleString()}명`;
     document.getElementById("phase7-robot-total").textContent =
       `${latest.totalRobotCount.toLocaleString()}대`;
+    document.getElementById("result-nonparticipating").textContent =
+      `${Math.max(0, latest.totalRobotCount - participating).toLocaleString()}대`;
     document.getElementById("result-robot-count").textContent = `${participating.toLocaleString()}대`;
     document.getElementById("result-trial-type").textContent =
       latest.mode === "fleet" ? "Fleet 동시 시험" : `${latest.selectedRobotId} · Type ${latest.selectedRobotType}`;
@@ -155,7 +157,7 @@
     document.getElementById("result-real-duration").textContent =
       `실제 실행 ${latest.realExecutionSeconds.toFixed(2)} s · 일시정지 포함 ${latest.wallElapsedSeconds.toFixed(2)} s`;
     document.getElementById("result-capacity-ratio").textContent =
-      `부상자 대비 ${latest.capacityRatio.toFixed(1)}% · 가상 계산`;
+      latest.totalCasualties ? `부상자 대비 ${latest.capacityRatio.toFixed(1)}%` : "부상자 대비 계산 불가";
 
     const snapshotNote = document.getElementById("experiment-snapshot-note");
     snapshotNote.hidden = false;
@@ -184,20 +186,23 @@
         trial
           ? `${trial.trialDistanceMeters.toFixed(2)}m`
           : (hasSingleTrial ? `${latest.trialDistanceMeters.toFixed(2)}m` : "시험 미실행"),
+        trial || hasSingleTrial ? `${(trial?.virtualStartSeconds ?? 0).toFixed(2)} s` : "—",
         trial
           ? `${trial.expectedMotionSeconds.toFixed(2)}s`
           : (hasSingleTrial ? `${latest.expectedMotionSeconds.toFixed(2)}s` : "시험 미실행"),
+        robot.status === "ARRIVED" && (trial || hasSingleTrial)
+          ? `${(trial?.virtualElapsedSeconds ?? latest.virtualElapsedSeconds).toFixed(2)} s` : "—",
         trial
           ? `${trial.virtualElapsedSeconds.toFixed(2)}s`
           : (hasSingleTrial ? `${latest.virtualElapsedSeconds.toFixed(2)}s` : "시험 미실행"),
         trial
           ? `${trial.realExecutionSeconds.toFixed(2)}s`
           : (hasSingleTrial ? `${latest.realExecutionSeconds.toFixed(2)}s` : "시험 미실행"),
-        robot.status,
+        trial || hasSingleTrial ? robot.status : "시험 미참여",
       ]);
     });
     if (latest.finalRobotPositions.length === 0) {
-      appendTableRow(robotBody, ["실험 로봇 없음", "—", "—", "—", "—", "—", "—", "—", "—", "—"]);
+      appendTableRow(robotBody, ["실험 로봇 없음", ...Array(11).fill("—")]);
     }
 
     const situationBody = document.getElementById("results-situation-table-body");
@@ -293,6 +298,8 @@
       ["실험", "실험 유형", latest.mode === "fleet" ? "복수 로봇 통합" : "단일 로봇", ""],
       ["실험", "시작 시각", latest.startedAt, ""],
       ["실험", "종료 시각", latest.endedAt, ""],
+      ["실험", "Fleet 시험 모드", latest.mode === "fleet" ? window.RescueSimSimulation.describeFleetMode(latest.fleetMode ?? "mixed").label : "", ""],
+      ["실험", "Fleet 공통 적용 회전반경", latest.fleetTurnRadiusMeters ?? "", "m"],
       ["실험", "가상 소요시간", latest.virtualElapsedSeconds, "s"],
       ["실험", "시나리오", latest.scenarioLabel, ""],
       ["실험", "시험거리", latest.trialDistanceMeters, "m"],
@@ -322,11 +329,13 @@
         ? "계산 불가"
         : analysis.totalDensityPerThousandSquareMeters, "명/1,000m²"],
       ["통계", "전체 로봇", latest.totalRobotCount, "대"],
+      ["통계", "실험 미참여 로봇", Math.max(0, latest.totalRobotCount - (latest.mode === "fleet" ? latest.robotTrialResults.length : 1)), "대"],
       ["통계", "실험 완료 로봇", latest.completedRobotCount, "대"],
       ["통계", "가상 1회 최대 수용 능력", latest.capacity, "명"],
       ["통계", "가상 수용 능력 부족", latest.capacityDeficit, "명"],
-      ["통계", "가상 수용 능력 비율", latest.capacityRatio, "%"],
-      ["로봇", "ID", "유형", "Station ID", "Station 이름", "수용 인원", "가상 시험", "시험 거리(m)", "예상 시간(s)", "가상 경과(s)", "실제 시험 시간(s)", "최종 상태"],
+      ["통계", "가상 수용 능력 비율", latest.totalCasualties ? latest.capacityRatio : "계산 불가", "%"],
+      ["통계", "가상 수용 능력 초과", Math.max(0, latest.capacity - latest.totalCasualties), "명"],
+      ["로봇", "ID", "유형", "Station ID", "Station 이름", "수용 인원", "가상 시험", "시험 거리(m)", "예상 시간(s)", "가상 경과(s)", "실제 시험 시간(s)", "최종 상태", "가상 출발(s)", "가상 완료(s)"],
     ];
     const robotTrials = new Map(
       (latest.robotTrialResults || []).map((trial) => [trial.robotId, trial]),
@@ -348,6 +357,9 @@
         trial ? trial.virtualElapsedSeconds.toFixed(3) : (hasSingleTrial ? latest.virtualElapsedSeconds.toFixed(3) : ""),
         trial ? trial.realExecutionSeconds.toFixed(3) : (hasSingleTrial ? latest.realExecutionSeconds.toFixed(3) : ""),
         robot.status,
+        trial || hasSingleTrial ? (trial?.virtualStartSeconds ?? 0) : "",
+        robot.status === "ARRIVED" && (trial || hasSingleTrial)
+          ? (trial?.virtualElapsedSeconds ?? latest.virtualElapsedSeconds) : "",
       ]);
     });
     rows.push(["입력 로봇", "ID", "유형", "Station ID", "Station 이름", "위도", "경도", "수용 인원", "최대 속도(m/s)"]);
@@ -500,9 +512,23 @@
     document.getElementById("result-classification-rates").textContent =
       `상태 확인율 ${confirmedRate === null || confirmedRate === undefined ? "계산 불가" : `${(confirmedRate * 100).toFixed(1)}%`} · ` +
       `상태 미확인율 ${unknownRate === null || unknownRate === undefined ? "계산 불가" : `${(unknownRate * 100).toFixed(1)}%`}`;
+    const fleetMode = latest.mode === "fleet"
+      ? window.RescueSimSimulation.describeFleetMode(latest.fleetMode ?? "mixed")
+      : null;
+    const commonConditions = latest.fleetTurnRadiusMeters === undefined
+      ? fleetMode?.conditions
+      : `회전각 ${latest.fleetMode === "uturn" ? 180 : 90}° · 공통 회전반경 ${latest.fleetTurnRadiusMeters} m`;
+    const specifications = document.getElementById("result-fleet-specifications");
+    specifications.hidden = !fleetMode;
+    if (fleetMode) {
+      const byType = new Map(latest.inputSnapshot.robots.map(robot => [robot.type, robot]));
+      specifications.textContent = [...byType].sort(([a], [b]) => a.localeCompare(b)).map(([type, robot]) =>
+        `Type ${type} · 최대속력 ${robot.maxSpeedMps} m/s · 가속 ${robot.accelerationMps2} m/s² · 감속 ${robot.decelerationMps2} m/s² · 회전 ${robot.turnRateDegPerSec}°/s · 최소 반경 ${robot.minimumTurnRadiusMeters} m`
+      ).join(" / ");
+    }
     document.getElementById("result-trial-summary").textContent =
       latest.mode === "fleet"
-        ? "Fleet · 로봇별 독립 가상 시험"
+        ? `Fleet · ${fleetMode.label} · ${commonConditions}`
         : `${latest.scenarioLabel} · ${latest.trialDistanceMeters.toFixed(2)}m · ` +
           `예상 ${latest.expectedMotionSeconds.toFixed(2)}s · 회전 ${latest.turnAngleDegrees.toFixed(1)}°`;
     document.getElementById("simulation-result-meta").textContent =
@@ -510,7 +536,7 @@
       `종료 ${new Date(latest.endedAt).toLocaleString()} · 로봇 상태 ${latest.finalStatus}`;
     document.getElementById("simulation-result-position-note").textContent =
       latest.mode === "fleet"
-        ? "저장된 초기·최종 좌표는 사전 정의된 독립 가상 시험의 위치 표식입니다. 지도상 연결 경로나 실제 도로 주행을 뜻하지 않습니다."
+        ? "지도는 가상 좌표 사이를 보간하며, 지도상 거리와 운동학 시험 거리는 서로 다릅니다. 시험 속력은 독립 운동학 계산값입니다."
         : (latest.arrived
           ? "지정한 가상 종료 위치에 도착했습니다. 지도 좌표는 주행 가능한 도로나 실제 구조 완료를 의미하지 않습니다."
           : "실험을 수동 종료해 지정한 목표에 도착하지 않았을 수 있습니다. 지도 좌표는 실제 주행 경로가 아닙니다.");

@@ -920,30 +920,6 @@ input {
   font-size: 9px;
 }
 
-.fleet-launch-section {
-  margin: 14px 0;
-  padding: 14px 12px 10px;
-  border: 1px solid rgba(107, 224, 178, 0.35);
-  border-radius: 8px;
-  background: rgba(17, 25, 30, 0.72);
-}
-
-.fleet-launch-section .section-title {
-  margin-bottom: 10px;
-}
-
-.fleet-launch-section .section-note {
-  margin: 0 0 11px;
-}
-
-.fleet-launch-section > .button {
-  width: 100%;
-}
-
-.fleet-launch-section .status-message {
-  margin-bottom: 0;
-}
-
 .scenario-file-section {
   margin: 14px 0;
   padding: 12px;
@@ -2811,6 +2787,16 @@ input {
   font-size: 10px;
 }
 
+.simulation-fleet-mode-settings {
+  grid-template-columns: max-content minmax(0, 220px);
+}
+
+@media (max-width: 480px) {
+  .simulation-fleet-mode-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .simulation-playback-settings select {
   min-height: 34px;
   border: 1px solid var(--border);
@@ -3583,10 +3569,6 @@ input {
   color: var(--accent);
 }
 
-.fleet-launch-section {
-  border-color: #476b60;
-}
-
 .simulation-summary > .simulation-count-idle strong { color: #b5c3c6; }
 .simulation-summary > .simulation-count-active strong { color: #86d5f1; }
 .simulation-summary > .simulation-count-completed strong { color: #6be0b2; }
@@ -3949,7 +3931,7 @@ body {
 .simulation-results-panel, .result-motion-kpi, .summary-bar, .experiment-kpi-grid article,
 .simulation-summary > div, .results-table-card, .chart-card, .motion-spec-card,
 .motion-config-panel, .motion-visual-panel, .motion-history-item, .simulation-result-history-item,
-.situation-card, .station-card, .fleet-launch-section, .scenario-file-section, .results-details > summary) {
+.situation-card, .station-card, .scenario-file-section, .results-details > summary) {
   min-width: 0;
   padding: var(--card-padding);
   border-width: var(--card-border);
@@ -4108,6 +4090,7 @@ body {
 
 .results-kpi-grid .casualty-summary-bar,
 .results-kpi-grid .fleet-summary-bar { --summary-columns: 6; }
+.results-kpi-grid .resource-summary-bar { --summary-columns: 5; }
 .results-kpi-grid .casualty-verification-bar { --summary-columns: 5; }
 
 .results-kpi-grid .summary-heading {
@@ -4471,4 +4454,34 @@ body {
 
 .simulation-disclosure #simulation-start {
   margin-block: var(--card-gap);
+}
+
+/* Keep the shared map beside the Input form on wide viewports. */
+@media (min-width: 881px) {
+  .input-view > .workspace {
+    grid-template-columns: minmax(310px, 35fr) minmax(0, 65fr);
+  }
+}
+
+@media (min-width: 881px) and (min-height: 480px) {
+  .input-view > .workspace > .map-panel {
+    position: sticky;
+    top: var(--card-gap);
+    height: calc(100vh - var(--input-workspace-top, 0px) - var(--card-gap));
+    height: calc(100dvh - var(--input-workspace-top, 0px) - var(--card-gap));
+  }
+}
+
+.results-view > .results-tables {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.results-view > .results-tables h2 {
+  margin: 0;
+  font-size: var(--card-title-size);
+}
+
+#current-situation-table .button {
+  white-space: nowrap;
 }
