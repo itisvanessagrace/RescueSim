@@ -36,6 +36,23 @@
     ARRIVED: "도착",
     FINISHED: "실험 종료",
   };
+  const fleetMapPane = mapApi.map.createPane("fleetRuntimePane");
+  fleetMapPane.style.zIndex = "700";
+  mapApi.registerOverlay("fleetRuntimePositions", L.layerGroup(), false);
+  const fleetMapGroups = window.RescueSimRobotVisuals.createPositionGroups(
+    mapApi.getOverlayLayer("fleetRuntimePositions"),
+    {
+      pane: "fleetRuntimePane",
+      kind: "live",
+      title: "Fleet 가상 위치",
+      trackMovement: true,
+      describe: (robot) => `${robot.stationId} · ${robotStatusLabels[robot.status]} · ${robot.latitude.toFixed(6)}, ${robot.longitude.toFixed(6)}`,
+    },
+  );
+  let mapViewVisible = false;
+  let displayedFleet = null;
+  let lastMapUpdate = -Infinity;
+
   let simulationState = "idle";
   let runtime = null;
   let animationFrameId = null;
@@ -171,7 +188,7 @@
       if (!mapApi.isAnalysisAreaApplied()) {
         setFleetLaunchStatus("중심 좌표를 입력하거나 지도에서 선택한 뒤 분석 영역을 적용하세요.", "");
       } else if (stationApi.getSummary().stationCount === 0) {
-        setFleetLaunchStatus("Station을 추가하고 분석 영역 안의 위치와 유형별 로봇 대수를 적용하세요.", "");
+        setFleetLaunchStatus("Station을 추가하고 위치와 유형별 로봇 대수를 적용하세요.", "");
       } else {
         setFleetLaunchStatus("Station에 Type A, B, C 중 하나 이상의 로봇 대수를 입력하고 적용하세요.", "");
       }
@@ -530,6 +547,50 @@
     };
   }
 
+  function setMapViewVisible(visible) {
+    mapViewVisible = visible;
+    if (!visible) {
+      mapApi.setOverlayVisibility("fleetRuntimePositions", false);
+    }
+  }
+
+  function renderFleetMap(force) {
+    if (runtime?.mode !== "fleet") {
+      if (displayedFleet) {
+        fleetMapGroups.replace([]);
+        displayedFleet = null;
+        mapApi.setOverlayVisibility("fleetRuntimePositions", false);
+      }
+      return;
+    }
+    if (!mapViewVisible) {
+      return;
+    }
+    const now = performance.now();
+    const firstDisplay = displayedFleet !== runtime;
+    if (!force && !firstDisplay && now - lastMapUpdate < 100) {
+      return;
+    }
+    const positions = runtime.robotStates.filter(
+      (robot) => !mapApi.validateCoordinates(robot.latitude, robot.longitude),
+    );
+    fleetMapGroups.replace(positions);
+    mapApi.setOverlayVisibility("fleetRuntimePositions", true);
+    if (firstDisplay && positions.length) {
+      const bounds = L.latLngBounds(positions.map((robot) => [robot.latitude, robot.longitude]));
+      for (const plan of runtime.robotTrials) {
+        const { latitude, longitude } = plan.targetPosition;
+        if (!mapApi.validateCoordinates(latitude, longitude)) {
+          bounds.extend([latitude, longitude]);
+        }
+      }
+      mapApi.map.invalidateSize({ animate: false, debounceMoveend: true });
+      mapApi.map.fitBounds(bounds, { padding: [35, 35], maxZoom: 17, animate: false });
+    }
+    displayedFleet = runtime;
+    lastMapUpdate = now;
+  }
+
   // 현재 입력 스냅샷 기준으로 실시간 통계와 로봇 상태 목록을 갱신합니다.
   function renderRuntime(updateControls = true) {
     const robotStates = runtime
@@ -571,6 +632,7 @@
       `실제 실행 ${runtime ? runtime.realExecutionSeconds.toFixed(2) : "0.00"} s`;
 
     renderRobotStatusList(robotStates);
+    renderFleetMap(updateControls);
 
     if (runtime && runtime.mode === "fleet") {
       document.getElementById("simulation-selected-robot").textContent =
@@ -1347,6 +1409,9 @@
     end: endSimulation,
     reset: resetSimulation,
     refresh: renderRuntime,
+    setMapViewVisible,
+    setMapRobotTypeVisibility: fleetMapGroups.setTypeVisibility,
+    setMapRobotIdVisibility: fleetMapGroups.setIdVisibility,
     getState: function () {
       return simulationState;
     },
